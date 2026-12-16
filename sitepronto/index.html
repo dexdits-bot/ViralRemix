@@ -1,0 +1,3418 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViralRemix IA — Studio AI 2.0</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Google: Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Tone.js para Efeitos Sonoros Interativos (SFX) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Three.js para o Agente 3D estilo Meta Muse -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- jsPDF para exportação real em PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#07080f',
+              card: '#0e101d',
+              elevated: '#15182b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07080f;
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html {
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(14, 16, 29, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(21, 24, 43, 0.88), rgba(11, 12, 21, 0.94));
+      border: 1px solid rgba(139, 92, 246, 0.22);
+      backdrop-filter: blur(12px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 22px rgba(124, 58, 237, 0.35), 0 0 40px rgba(6, 182, 212, 0.2); }
+      50% { box-shadow: 0 0 34px rgba(124, 58, 237, 0.6), 0 0 56px rgba(6, 182, 212, 0.35); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2.8s infinite;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(6, 182, 212, 0.22));
+      border-color: #8b5cf6;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+    }
+
+    select, input[type="text"], input[type="email"], input[type="password"] {
+      background-color: #0b0c15;
+      border: 1px solid #262942;
+      color: #f8fafc;
+    }
+    select:focus, input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus {
+      outline: none;
+      border-color: #06b6d4;
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+    }
+
+    /* Animações extras Splash, Onboarding e Agente 3D */
+    @keyframes soundWave {
+      0%, 100% { height: 6px; }
+      50% { height: 28px; }
+    }
+    .wave-bar {
+      animation: soundWave 0.6s ease-in-out infinite;
+    }
+    .wave-paused .wave-bar {
+      animation: none;
+      height: 6px !important;
+    }
+
+    @keyframes ringRotate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .muse-ring-spin {
+      animation: ringRotate 9s linear infinite;
+    }
+
+    .fade-slide-in {
+      animation: fadeSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: perspective(1000px) rotateX(6deg) translateY(18px) scale(0.96); }
+      to { opacity: 1; transform: perspective(1000px) rotateX(0deg) translateY(0) scale(1); }
+    }
+
+    /* Transições e Profundidade 3D */
+    .card-3d-hover {
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .card-3d-hover:hover {
+      transform: perspective(1000px) rotateX(2deg) rotateY(-2deg) translateY(-3px);
+      box-shadow: 0 18px 36px -12px rgba(139, 92, 246, 0.32), 0 8px 20px -8px rgba(6, 182, 212, 0.22);
+      border-color: rgba(6, 182, 212, 0.45);
+    }
+
+    @keyframes modalFlipIn3D {
+      from { opacity: 0; transform: perspective(1200px) rotateY(-12deg) rotateX(6deg) scale(0.94); }
+      to { opacity: 1; transform: perspective(1200px) rotateY(0deg) rotateX(0deg) scale(1); }
+    }
+    .animate-3d-flip {
+      animation: modalFlipIn3D 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* LEDs Vermelhos, Fundo Animado & Efeitos Neon Studio */
+    @keyframes redLedPulse {
+      0%, 100% {
+        box-shadow: 0 0 14px rgba(239, 68, 68, 0.55), 0 0 28px rgba(220, 38, 38, 0.3), inset 0 0 10px rgba(239, 68, 68, 0.25);
+        border-color: rgba(248, 113, 113, 0.75);
+      }
+      50% {
+        box-shadow: 0 0 26px rgba(239, 68, 68, 0.9), 0 0 52px rgba(220, 38, 38, 0.5), inset 0 0 16px rgba(239, 68, 68, 0.45);
+        border-color: rgba(239, 68, 68, 1);
+      }
+    }
+    .led-red-border {
+      animation: redLedPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes bgOrbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, -30px) scale(1.12); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    .bg-orb-anim {
+      animation: bgOrbDrift 12s ease-in-out infinite;
+    }
+
+    .studio-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(239, 68, 68, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(239, 68, 68, 0.06) 1px, transparent 1px);
+      background-size: 46px 46px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-red-500/30 selection:text-red-200 relative overflow-x-hidden studio-grid-bg">
+
+  <!-- FUNDO ANIMADO COM LEDS VERMELHOS E ORBES DE ENERGIA -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="bg-orb-anim absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full bg-red-600/20 blur-[120px]"></div>
+    <div class="bg-orb-anim absolute bottom-0 -right-24 w-[460px] h-[460px] rounded-full bg-red-700/20 blur-[130px]" style="animation-delay: -5s;"></div>
+    <div class="bg-orb-anim absolute top-1/2 left-1/3 w-[340px] h-[340px] rounded-full bg-violet-600/15 blur-[110px]" style="animation-delay: -3s;"></div>
+    <!-- Faixas LED vermelhas laterais -->
+    <div class="absolute top-0 left-0 w-[2px] h-full bg-gradient-to-b from-transparent via-red-500 to-transparent opacity-70"></div>
+    <div class="absolute top-0 right-0 w-[2px] h-full bg-gradient-to-b from-transparent via-red-500 to-transparent opacity-70"></div>
+  </div>
+  <!-- Barra LED superior fixa -->
+  <div class="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-600 via-rose-400 to-red-600 z-50 shadow-[0_0_16px_rgba(239,68,68,0.9)]"></div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- OVERLAY 1: TELA DE BOAS-VINDAS CINEMATOGRÁFICA COM VOZ                -->
+  <!-- ===================================================================== -->
+  <div id="welcome-splash-overlay" class="fixed inset-0 z-[80] flex items-center justify-center bg-[#05050a] p-4 overflow-y-auto">
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-violet-600/20 rounded-full blur-[120px]"></div>
+      <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/20 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div class="relative z-10 max-w-xl w-full glass-card rounded-3xl p-6 sm:p-10 border border-violet-500/35 shadow-2xl text-center space-y-6 fade-slide-in">
+      <!-- Ícone & Visualizador de Áudio -->
+      <div class="mx-auto w-24 h-24 rounded-full bg-gradient-to-tr from-violet-600 via-blue-500 to-cyan-400 p-[2px] shadow-2xl shadow-violet-500/30 animate-float">
+        <div class="w-full h-full rounded-full bg-[#090a12] flex items-center justify-center relative">
+          <i data-lucide="sparkles" class="w-10 h-10 text-cyan-400"></i>
+          <span class="absolute -bottom-1 px-2.5 py-0.5 rounded-full bg-violet-600 text-[10px] font-extrabold uppercase tracking-widest text-white">
+            IA 2.0
+          </span>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <span class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">Criado por @rgnaldodesenv</span>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent">
+          Bem-vindo ao ViralRemix IA
+        </h1>
+        <p class="text-sm text-slate-300 leading-relaxed italic px-2">
+          "Sejam bem-vindos ao Viral Remix. Aqui você terá muitas coisas para fazer. Siga estes passos antes de acessar o site. Espero que goste."
+        </p>
+      </div>
+
+      <!-- Visualizador de Ondas Sonoras (Anima enquanto a voz toca) -->
+      <div class="p-4 rounded-2xl bg-studio-bg/90 border border-white/10">
+        <div id="voice-visualizer" class="wave-paused flex items-center justify-center gap-1.5 h-8">
+          <span class="wave-bar w-1.5 bg-violet-500 rounded-full" style="animation-delay: 0.0s"></span>
+          <span class="wave-bar w-1.5 bg-cyan-400 rounded-full" style="animation-delay: 0.1s"></span>
+          <span class="wave-bar w-1.5 bg-blue-500 rounded-full" style="animation-delay: 0.2s"></span>
+          <span class="wave-bar w-1.5 bg-violet-400 rounded-full" style="animation-delay: 0.3s"></span>
+          <span class="wave-bar w-1.5 bg-cyan-300 rounded-full" style="animation-delay: 0.15s"></span>
+          <span class="wave-bar w-1.5 bg-purple-500 rounded-full" style="animation-delay: 0.25s"></span>
+          <span class="wave-bar w-1.5 bg-cyan-400 rounded-full" style="animation-delay: 0.05s"></span>
+        </div>
+        <audio id="custom-welcome-audio-player" preload="auto" playsinline class="hidden">
+          <source src="./mensagem (3)_2.mp3" type="audio/mpeg" />
+          <source src="./mensagem (3).mp3" type="audio/mpeg" />
+          <source src="mensagem%20(3)_2.mp3" type="audio/mpeg" />
+          <source src="mensagem%20(3).mp3" type="audio/mpeg" />
+        </audio>
+      </div>
+
+      <div class="pt-1">
+        <button type="button" onclick="enterAuthFromSplash()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-extrabold text-base shadow-xl shadow-violet-600/30 flex items-center justify-center gap-2 transition transform hover:-translate-y-0.5">
+          <span>Continuar</span>
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- OVERLAY 2: CADASTRO -> LOGIN (COM SUPORTE ADMIN btditsz@gmail.com)    -->
+  <!-- ===================================================================== -->
+  <div id="auth-overlay" class="fixed inset-0 z-[75] hidden items-center justify-center bg-[#06060b]/95 backdrop-blur-xl p-4 overflow-y-auto">
+    <div class="max-w-md w-full glass-card rounded-3xl p-6 sm:p-8 border border-violet-500/30 shadow-2xl space-y-6 animate-3d-flip">
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-xs font-bold text-cyan-300">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Acesso ao Estúdio ViralRemix
+        </div>
+        <h2 class="text-2xl font-extrabold text-white" id="auth-heading">Crie sua Conta Gratuita</h2>
+        <p class="text-xs text-slate-400" id="auth-subheading">Passo 1: Cadastre-se para liberar seu acesso ao estúdio</p>
+      </div>
+
+      <!-- Abas Cadastro / Login -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-studio-bg border border-white/10">
+        <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow transition">
+          1. Cadastro
+        </button>
+        <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+          2. Fazer Login
+        </button>
+      </div>
+
+      <!-- Formulário Cadastro -->
+      <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Seu Nome</label>
+          <input type="text" id="reg-name" required placeholder="Digite seu nome completo" class="w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Seu E-mail</label>
+          <input type="email" id="reg-email" required placeholder="seuemail@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Crie uma Senha</label>
+          <input type="password" id="reg-password" required minlength="4" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg transition">
+          Concluir Cadastro e Ir para Login →
+        </button>
+      </form>
+
+      <!-- Formulário Login -->
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">E-mail Cadastrado</label>
+          <input type="email" id="login-email" required placeholder="seuemail@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Senha</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg transition">
+          Entrar no ViralRemix IA
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- OVERLAY 3: ONBOARDING INTERATIVO (COM OPÇÃO DE PULAR TODAS AS DICAS)  -->
+  <!-- ===================================================================== -->
+  <div id="onboarding-overlay" class="fixed inset-0 z-[70] hidden items-center justify-center bg-[#06060b]/95 backdrop-blur-xl p-4 overflow-y-auto">
+    <div class="max-w-xl w-full glass-card rounded-3xl p-6 sm:p-8 border border-cyan-500/35 shadow-2xl space-y-6 animate-3d-flip">
+      <!-- Topo Onboarding: Progresso + Botão Pular -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span id="onb-step-badge" class="px-3 py-1 rounded-full bg-violet-600/30 border border-violet-500/40 text-xs font-bold text-violet-200">
+            Passo 1 de 4
+          </span>
+          <button type="button" onclick="playWelcomeVoice()" title="Ouvir mensagem de boas-vindas" class="p-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-300 transition">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <button type="button" onclick="skipAllOnboarding()" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1.5 transition">
+          <span>Pular todas as dicas</span>
+          <i data-lucide="fast-forward" class="w-3.5 h-3.5 text-cyan-400"></i>
+        </button>
+      </div>
+
+      <!-- Barra visual de etapas -->
+      <div class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden">
+        <div id="onb-progress-bar" class="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300" style="width: 25%"></div>
+      </div>
+
+      <!-- Conteúdo dinâmico do Passo -->
+      <div id="onb-step-content" class="min-h-[240px] flex flex-col justify-center"></div>
+
+      <!-- Navegação inferior -->
+      <div class="flex items-center justify-between pt-2 border-t border-white/10">
+        <button type="button" id="onb-prev-btn" onclick="prevOnboardingStep()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300 transition">
+          ← Voltar
+        </button>
+        <button type="button" id="onb-next-btn" onclick="nextOnboardingStep()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-xs sm:text-sm font-bold text-white shadow-lg transition">
+          Continuar →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PAINEL ADMIN EM TEMPO REAL (EXCLUSIVO btditsz@gmail.com)        -->
+  <!-- ===================================================================== -->
+  <div id="admin-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="glass w-full max-w-5xl rounded-3xl border border-amber-500/40 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-amber-950/40 via-studio-elevated to-violet-950/40">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            <i data-lucide="shield-alert" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-extrabold text-lg text-white">Painel Admin &amp; Monitoramento ao Vivo</h3>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> TEMPO REAL
+              </span>
+            </div>
+            <p class="text-xs text-slate-300">Criador: <strong>@rgnaldodesenv</strong> (btditsz@gmail.com) • Acompanhe usuários, ações e roteiros gerados</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportAdminReport()" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs font-bold text-cyan-200 flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar Relatório
+          </button>
+          <button onclick="clearAdminLogs()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-semibold text-red-300">
+            Limpar Logs
+          </button>
+          <button onclick="toggleAdminModal(false)" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6 flex-1">
+        <!-- Métricas Globais -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-4 rounded-2xl bg-studio-bg border border-white/10">
+            <span class="text-xs text-slate-400 block">Usuários Cadastrados</span>
+            <span id="adm-stat-users" class="text-2xl font-black text-white font-mono">0</span>
+          </div>
+          <div class="p-4 rounded-2xl bg-studio-bg border border-emerald-500/30">
+            <span class="text-xs text-emerald-300 block">Online Agora</span>
+            <span id="adm-stat-online" class="text-2xl font-black text-emerald-400 font-mono">1</span>
+          </div>
+          <div class="p-4 rounded-2xl bg-studio-bg border border-violet-500/30">
+            <span class="text-xs text-violet-300 block">Vídeos Analisados</span>
+            <span id="adm-stat-analyses" class="text-2xl font-black text-violet-400 font-mono">0</span>
+          </div>
+          <div class="p-4 rounded-2xl bg-studio-bg border border-cyan-500/30">
+            <span class="text-xs text-cyan-300 block">Plataforma Top</span>
+            <span id="adm-stat-platform" class="text-lg font-extrabold text-cyan-300 truncate block mt-1">Todas</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Lista de Usuários & Controle de Acesso -->
+          <div class="lg:col-span-5 space-y-3">
+            <h4 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-cyan-400"></i> Usuários &amp; Perfis Onboarding
+            </h4>
+            <div id="adm-users-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Feed de Atividades em Tempo Real -->
+          <div class="lg:col-span-7 space-y-3">
+            <h4 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i> Feed de Atividades em Tempo Real
+            </h4>
+            <div id="adm-activity-feed" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURAÇÃO SEGURA DE CHAVE API (BYOK) -->
+  <div id="apikey-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-lg rounded-2xl border border-cyan-500/35 shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between bg-studio-elevated/70">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-xl bg-cyan-500/20 text-cyan-400">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-white">Configurar Chave API (Google AI Studio)</h3>
+            <p class="text-xs text-slate-400">Sua chave fica salva apenas neste navegador (100% privada)</p>
+          </div>
+        </div>
+        <button onclick="toggleApiKeyModal(false)" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="apikey-modal-alert" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs flex items-start gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+          <span id="apikey-modal-alert-text">Insira sua chave do Google AI Studio antes de iniciar a análise.</span>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2 text-xs text-slate-300">
+          <p class="font-bold text-cyan-300 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Como pegar sua chave gratuita em 2 passos:
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-400">
+            <li>
+              Acesse o painel oficial:
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 underline font-semibold inline-flex items-center gap-1">
+                aistudio.google.com/apikey <i data-lucide="external-link" class="w-3 h-3"></i>
+              </a>
+            </li>
+            <li>Clique em <strong class="text-slate-200">"Create API key"</strong>, copie o código (começa com <code class="text-violet-300">AIza...</code>) e cole abaixo.</li>
+          </ol>
+        </div>
+
+        <div class="space-y-2">
+          <label for="user-apikey-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Sua Chave API Google Gemini (Qualquer formato)
+          </label>
+          <div class="relative flex items-center">
+            <input
+              type="password"
+              id="user-apikey-input"
+              placeholder="Cole aqui qualquer chave API do Google..."
+              autocomplete="off"
+              spellcheck="false"
+              class="w-full pl-3.5 pr-11 py-3 rounded-xl text-sm font-mono"
+            />
+            <button
+              type="button"
+              onclick="toggleApiKeyVisibility()"
+              title="Mostrar ou ocultar chave"
+              class="absolute right-2.5 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+            >
+              <i id="apikey-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+            <span>Segurança BYOK: Nenhuma chave é enviada para servidores terceiros ou exposta no código do site.</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+          <button
+            type="button"
+            onclick="removeSavedApiKey()"
+            class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-semibold text-red-300 flex items-center gap-1.5 transition"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Remover Chave</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="saveUserApiKey()"
+            class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-xs sm:text-sm font-bold text-white shadow-lg flex items-center justify-center gap-2 transition"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Salvar no Navegador</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HISTÓRICO DE PROJETOS -->
+  <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-3xl rounded-2xl border border-violet-500/30 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between bg-studio-elevated/60">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-xl bg-violet-500/20 text-violet-400">
+            <i data-lucide="history" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-lg text-white">Histórico de Projetos Analisados</h3>
+            <p class="text-xs text-slate-400">Abra, duplique ou gerencie suas análises salvas localmente</p>
+          </div>
+        </div>
+        <button onclick="toggleHistoryModal(false)" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="history-list" class="p-5 overflow-y-auto space-y-3 flex-1">
+        <!-- Preenchido dinamicamente -->
+      </div>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Badge -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="resetProject(false)">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-blue-500 to-cyan-400 p-[1px] shadow-lg shadow-violet-500/25">
+          <div class="w-full h-full bg-studio-bg rounded-[11px] flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5 text-cyan-400"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent">
+              ViralRemix IA
+            </span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-gradient-to-r from-violet-600/30 to-cyan-500/30 border border-cyan-400/40 text-cyan-300">
+              Studio AI 2.0
+            </span>
+          </div>
+          <p id="header-user-greeting" class="text-[11px] text-slate-400">Engenharia Reversa Viral &amp; Roteirização</p>
+        </div>
+      </div>
+
+      <!-- Ações do Topo -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Botão Exclusivo Admin -->
+        <button id="header-admin-btn" onclick="toggleAdminModal(true)" class="hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs sm:text-sm font-bold text-amber-200 shadow-lg shadow-amber-500/10 transition">
+          <i data-lucide="shield" class="w-4 h-4 text-amber-400"></i>
+          <span>Painel Admin (Tempo Real)</span>
+          <span id="header-online-pill" class="px-1.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 text-[10px] font-mono">1</span>
+        </button>
+
+        <button id="header-apikey-btn" onclick="toggleApiKeyModal(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs sm:text-sm font-semibold text-amber-200 transition">
+          <span id="apikey-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+          <span id="apikey-status-label">Chave Pendente</span>
+        </button>
+
+        <button onclick="toggleHistoryModal(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-studio-elevated hover:bg-violet-500/20 border border-white/10 hover:border-violet-500/40 text-xs sm:text-sm font-medium text-slate-200 transition">
+          <i data-lucide="folder-clock" class="w-4 h-4 text-violet-400"></i>
+          <span>Histórico</span>
+          <span id="history-count-badge" class="px-1.5 py-0.2 text-xs rounded-md bg-violet-500/30 text-violet-200 font-mono">0</span>
+        </button>
+
+        <button onclick="resetProject(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-violet-600/20 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Novo Projeto</span>
+        </button>
+
+        <button onclick="logoutUser()" title="Sair da conta" class="p-2 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 hover:border-red-500/40 text-slate-400 hover:text-red-300 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- =================================================================== -->
+    <!-- AGENTE 3D INTERATIVO NO TOPO CENTRAL (ESTILO META MUSE)             -->
+    <!-- =================================================================== -->
+    <section id="muse-agent-section" class="flex flex-col items-center justify-center pt-1 pb-2">
+      <!-- Balão de Status Dinâmico acima do Círculo 3D -->
+      <div id="muse-status-pill" class="mb-3 px-4 py-1.5 rounded-full glass border border-cyan-400/40 shadow-lg shadow-cyan-500/15 flex items-center gap-2 transition-all duration-300">
+        <span id="muse-status-dot" class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+        <span id="muse-status-text" class="text-xs sm:text-sm font-bold tracking-wide text-white">
+          Olá! Pronto para viralizar?
+        </span>
+      </div>
+
+      <!-- Círculo 3D Volumétrico com WebGL Canvas -->
+      <div class="relative w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center">
+        <!-- Anel externo giratório neon -->
+        <div id="muse-outer-ring" class="absolute inset-0 rounded-full border-2 border-dashed border-red-500/70 muse-ring-spin pointer-events-none shadow-[0_0_20px_rgba(239,68,68,0.45)]"></div>
+        <div id="muse-glow-aura" class="absolute inset-2 rounded-full bg-gradient-to-tr from-red-600/35 via-rose-500/20 to-violet-500/30 blur-xl transition-all duration-500"></div>
+
+        <!-- Esfera de Vidro 3D onde o Boneco WebGL é renderizado -->
+        <div class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden border-2 border-red-500/70 led-red-border bg-gradient-to-b from-[#1a0b10] via-[#0e0914] to-[#070810] shadow-2xl flex items-center justify-center">
+          <canvas id="muse-3d-canvas" class="w-full h-full block"></canvas>
+          <div class="absolute inset-0 rounded-full shadow-[inset_0_4px_18px_rgba(239,68,68,0.22)] pointer-events-none"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 1: UPLOAD DE VÍDEO OU LINK -->
+    <section id="upload-section" class="space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+          Remodele Vídeos Virais com <span class="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-400 bg-clip-text text-transparent">Inteligência Multimodal</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-400">
+          Envie um vídeo em alta do TikTok, Shorts ou Reels. A IA analisa cada cena, narração e retenção para criar um roteiro 100% original pronto para o CapCut.
+        </p>
+      </div>
+
+      <!-- Card Central de Upload / Link -->
+      <div class="glass-card rounded-2xl p-5 sm:p-7 shadow-2xl">
+        <!-- Seletor de Modo: Arquivo vs Link -->
+        <div class="flex flex-wrap gap-2 mb-5 border-b border-white/10 pb-4">
+          <button id="mode-file-btn" onclick="switchInputMode('file')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-violet-600/25 border border-violet-500 text-white transition">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-cyan-400"></i>
+            <span>Enviar Arquivo de Vídeo (Recomendado)</span>
+          </button>
+          <button id="mode-link-btn" onclick="switchInputMode('link')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-studio-bg/60 border border-white/10 text-slate-400 hover:text-white transition">
+            <i data-lucide="link" class="w-4 h-4 text-violet-400"></i>
+            <span>Colar Link (TikTok / Shorts / Reels)</span>
+          </button>
+        </div>
+
+        <!-- Modo 1: Drag & Drop de Arquivo -->
+        <div id="input-mode-file">
+          <div id="drop-zone" class="relative group border-2 border-dashed border-violet-500/40 hover:border-cyan-400 rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all bg-studio-bg/50 hover:bg-violet-950/15">
+            <input type="file" id="video-file-input" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-violet-600/20 to-cyan-500/20 border border-violet-500/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <i data-lucide="film" class="w-8 h-8 text-cyan-400"></i>
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-white mb-1">
+              Arraste e solte o vídeo viral aqui ou clique para selecionar
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+              Suporta <span class="text-slate-200 font-medium">MP4, MOV e WEBM</span> (até 100 MB). O vídeo é processado localmente para extração real de frames e áudio.
+            </p>
+            <div class="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-cyan-300 font-medium">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Inspeção Frame-a-Frame Real Ativada</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modo 2: Colar Link -->
+        <div id="input-mode-link" class="hidden space-y-4">
+          <div class="bg-studio-bg/70 border border-white/10 rounded-2xl p-5 space-y-4">
+            <label class="block text-sm font-semibold text-slate-200">
+              Cole a URL do vídeo do TikTok, YouTube Shorts ou Instagram Reels:
+            </label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input type="text" id="video-url-input" placeholder="https://www.tiktok.com/@canal/video/... ou https://youtube.com/shorts/..." class="flex-1 px-4 py-3 rounded-xl text-sm" />
+              <button onclick="handleLinkSubmit()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 font-semibold text-sm text-white transition whitespace-nowrap flex items-center justify-center gap-2">
+                <i data-lucide="search-check" class="w-4 h-4"></i>
+                <span>Verificar Link</span>
+              </button>
+            </div>
+            <!-- Aviso Transparente sobre CORS / Limitação de Download Direto -->
+            <div id="link-feedback-box" class="hidden rounded-xl p-4 border text-sm space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Mensagem de Erro Geral (Tamanho / Arquivo Corrompido) -->
+        <div id="upload-error-box" class="hidden mt-4 p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-sm flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400 shrink-0 mt-0.5"></i>
+          <div id="upload-error-text"></div>
+        </div>
+
+        <!-- PRÉVIA DO VÍDEO + METADADOS REAIS + FRAMES EXTRAÍDOS -->
+        <div id="video-preview-container" class="hidden mt-6 pt-6 border-t border-white/10 space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Player HTML5 Real -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+              <div class="w-full max-w-[300px] rounded-2xl overflow-hidden border border-violet-500/30 bg-black shadow-xl relative">
+                <video id="video-player" controls playsinline class="w-full max-h-[420px] object-contain bg-black"></video>
+              </div>
+              <button onclick="document.getElementById('video-file-input').click()" class="mt-3 text-xs text-cyan-400 hover:text-cyan-300 underline flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Trocar arquivo de vídeo
+              </button>
+            </div>
+
+            <!-- Metadados Reais + Galeria de Frames -->
+            <div class="lg:col-span-7 space-y-5">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+                    Metadados Técnicos Detectados
+                  </h3>
+                  <span id="file-name-badge" class="text-xs font-mono text-slate-400 truncate max-w-[220px]">video.mp4</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="bg-studio-bg/90 border border-white/10 rounded-xl p-3">
+                    <span class="text-[11px] text-slate-400 block">Duração Real</span>
+                    <span id="meta-duration" class="text-base font-bold font-mono text-cyan-300">--:--</span>
+                  </div>
+                  <div class="bg-studio-bg/90 border border-white/10 rounded-xl p-3">
+                    <span class="text-[11px] text-slate-400 block">Resolução</span>
+                    <span id="meta-resolution" class="text-base font-bold font-mono text-violet-300">---x---</span>
+                  </div>
+                  <div class="bg-studio-bg/90 border border-white/10 rounded-xl p-3">
+                    <span class="text-[11px] text-slate-400 block">Formato / Tipo</span>
+                    <span id="meta-format" class="text-base font-bold font-mono text-blue-300">MP4</span>
+                  </div>
+                  <div class="bg-studio-bg/90 border border-white/10 rounded-xl p-3">
+                    <span class="text-[11px] text-slate-400 block">Tamanho</span>
+                    <span id="meta-size" class="text-base font-bold font-mono text-emerald-300">0 MB</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Galeria de Frames Extraídos em Tempo Real -->
+              <div class="bg-studio-bg/80 border border-violet-500/25 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-bold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+                    <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
+                    Frames Extraídos em Tempo Real (Inspeção Visual)
+                  </span>
+                  <span id="frames-status-badge" class="text-[11px] text-cyan-400 font-mono">Extraindo...</span>
+                </div>
+                <div id="extracted-frames-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  <!-- Miniaturas inseridas via Canvas JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: PAINEL DE CONFIGURAÇÕES COMPLETO -->
+    <section id="config-section" class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2">
+            <i data-lucide="sliders" class="w-5 h-5 text-violet-400"></i>
+            Configurações de Remodelagem &amp; Roteiro
+          </h2>
+          <p class="text-xs text-slate-400">Personalize como a IA deve adaptar a estrutura viral para o seu canal</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- 1. Idioma do Roteiro -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+            <i data-lucide="languages" class="w-3.5 h-3.5"></i> Idioma do Roteiro
+          </label>
+          <select id="cfg-language" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Português" selected>Português (Brasil)</option>
+            <option value="Espanhol">Espanhol (Español)</option>
+          </select>
+        </div>
+
+        <!-- 2. Plataforma Principal -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Plataforma Principal
+          </label>
+          <select id="cfg-platform" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Todas" selected>Todas (TikTok + Shorts + Reels)</option>
+            <option value="TikTok">TikTok</option>
+            <option value="YouTube Shorts">YouTube Shorts</option>
+            <option value="Instagram Reels">Instagram Reels</option>
+          </select>
+        </div>
+
+        <!-- 3. Objetivo do Vídeo -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+            <i data-lucide="target" class="w-3.5 h-3.5"></i> Objetivo do Vídeo
+          </label>
+          <select id="cfg-goal" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Viralizar (máxima retenção e compartilhamento)" selected>Viralizar</option>
+            <option value="Ganhar seguidores">Ganhar seguidores</option>
+            <option value="Ganhar inscritos">Ganhar inscritos</option>
+            <option value="Gerar comentários e debate">Gerar comentários</option>
+            <option value="Vender um produto ou oferta">Vender um produto</option>
+            <option value="Divulgar um canal ou perfil">Divulgar um canal</option>
+            <option value="Criar uma série de vídeos">Criar uma série de vídeos</option>
+          </select>
+        </div>
+
+        <!-- 4. Estilo do Roteiro -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Estilo do Roteiro
+          </label>
+          <select id="cfg-style" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Igual ao estilo do vídeo original" selected>Igual ao estilo do vídeo original</option>
+            <option value="Curiosidades">Curiosidades</option>
+            <option value="Suspense">Suspense</option>
+            <option value="Terror">Terror</option>
+            <option value="Comédia">Comédia</option>
+            <option value="História emocionante">História emocionante</option>
+            <option value="Polêmico">Polêmico</option>
+            <option value="Educativo">Educativo</option>
+            <option value="Storytelling">Storytelling</option>
+          </select>
+        </div>
+
+        <!-- 5. Nível de Semelhança -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Nível de Semelhança com o Original
+          </label>
+          <select id="cfg-similarity" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Muito parecido (mesma estrutura e ritmo, palavras 100% novas)">Muito parecido</option>
+            <option value="Equilibrado (mesma ideia central com abordagem renovada)" selected>Equilibrado</option>
+            <option value="Bem diferente (mantendo apenas a ideia principal e o gancho)">Bem diferente (só ideia principal)</option>
+          </select>
+        </div>
+
+        <!-- 6. Duração Desejada -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Duração Desejada
+          </label>
+          <select id="cfg-duration" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Manter a duração original" selected>Manter a duração original</option>
+            <option value="15 segundos">15 segundos</option>
+            <option value="30 segundos">30 segundos</option>
+            <option value="45 segundos">45 segundos</option>
+            <option value="60 segundos">60 segundos</option>
+            <option value="90 segundos">90 segundos</option>
+          </select>
+        </div>
+
+        <!-- 7. Tipo de CTA -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+            <i data-lucide="megaphone" class="w-3.5 h-3.5"></i> Tipo de CTA (Chamada para Ação)
+          </label>
+          <select id="cfg-cta-type" onchange="toggleCustomCtaInput()" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Inscreva-se no canal">Inscreva-se</option>
+            <option value="Siga o perfil para mais" selected>Siga o perfil</option>
+            <option value="Comente uma palavra-chave específica">Comente uma palavra</option>
+            <option value="Compartilhe com alguém que precisa ver isso">Compartilhe</option>
+            <option value="Aguarde a parte 2">Aguarde a parte 2</option>
+            <option value="Clique no link da bio">Clique no link da bio</option>
+            <option value="Nenhum CTA">Nenhum CTA</option>
+            <option value="custom">CTA personalizado...</option>
+          </select>
+          <input type="text" id="cfg-cta-custom" placeholder="Digite seu CTA personalizado..." class="hidden w-full px-3.5 py-2 rounded-xl text-sm mt-2" />
+        </div>
+
+        <!-- 8. Posição do CTA -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Posição do CTA
+          </label>
+          <select id="cfg-cta-position" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="No começo">No começo</option>
+            <option value="No meio">No meio</option>
+            <option value="No final" selected>No final</option>
+            <option value="Em dois momentos do vídeo (meio e final)">Em dois momentos do vídeo</option>
+          </select>
+        </div>
+
+        <!-- 9. Tom da Narração -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i> Tom da Narração
+          </label>
+          <select id="cfg-tone" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Igual ao vídeo original" selected>Igual ao vídeo original</option>
+            <option value="Grave e sério">Grave e sério</option>
+            <option value="Animado e enérgico">Animado</option>
+            <option value="Curioso e investigativo">Curioso</option>
+            <option value="Assustador e tenso">Assustador</option>
+            <option value="Engraçado e irônico">Engraçado</option>
+            <option value="Emocionante e inspirador">Emocionante</option>
+          </select>
+        </div>
+
+        <!-- 10. Velocidade da Narração -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="gauge" class="w-3.5 h-3.5"></i> Velocidade Sugerida da Narração
+          </label>
+          <select id="cfg-speed" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Normal (1.0x)">Normal (1.0x)</option>
+            <option value="1.10x (ritmo dinâmico recomendado)" selected>1.10x (Recomendado)</option>
+            <option value="1.25x (alta retenção rápida)">1.25x (Acelerado)</option>
+          </select>
+        </div>
+
+        <!-- 11. Público-Alvo -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i> Público-Alvo
+          </label>
+          <select id="cfg-audience" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="Público geral" selected>Público geral</option>
+            <option value="Crianças">Crianças</option>
+            <option value="Adolescentes">Adolescentes</option>
+            <option value="Adultos">Adultos</option>
+          </select>
+        </div>
+
+        <!-- 12. Quantidade de Versões -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2">
+          <label class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i> Quantidade de Versões do Roteiro
+          </label>
+          <select id="cfg-versions" class="w-full px-3.5 py-2.5 rounded-xl text-sm">
+            <option value="1">1 versão principal + variações rápidas</option>
+            <option value="3" selected>3 versões completas (Parecida, Viral, Curta)</option>
+            <option value="5">5 versões completas (Pacote Criador Pro)</option>
+          </select>
+        </div>
+
+        <!-- 13. Nicho do Canal -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 space-y-2 md:col-span-2 lg:col-span-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+              <i data-lucide="compass" class="w-3.5 h-3.5"></i> Nicho do Canal
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <input type="checkbox" id="cfg-auto-niche" checked onchange="toggleNicheInput()" class="rounded accent-violet-500" />
+              <span>Detectar auto</span>
+            </label>
+          </div>
+          <input type="text" id="cfg-niche-input" disabled placeholder="Detectado automaticamente pela IA..." class="w-full px-3.5 py-2.5 rounded-xl text-sm disabled:opacity-50" />
+        </div>
+
+        <!-- 14. Toggles Extras -->
+        <div class="glass-card card-3d-hover rounded-2xl p-4 flex flex-col justify-center gap-3 md:col-span-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="list-video" class="w-4 h-4 text-violet-400"></i>
+              <span class="text-sm font-medium text-slate-200">Criar ideias para continuação, Parte 2 e série de 7 vídeos</span>
+            </div>
+            <input type="checkbox" id="cfg-include-series" checked class="w-4 h-4 accent-violet-500 rounded" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="scissors" class="w-4 h-4 text-cyan-400"></i>
+              <span class="text-sm font-medium text-slate-200">Gerar instruções completas de edição passo a passo para o CapCut</span>
+            </div>
+            <input type="checkbox" id="cfg-include-capcut" checked class="w-4 h-4 accent-cyan-500 rounded" />
+          </label>
+        </div>
+      </div>
+
+      <!-- BOTÃO PRINCIPAL DE AÇÃO -->
+      <div class="pt-3 flex flex-col items-center">
+        <button id="analyze-btn" onclick="startFullAnalysis(false)" class="w-full sm:w-auto sm:min-w-[320px] px-6 sm:px-8 py-4 rounded-2xl bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-2xl animate-pulse-glow transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-3 cursor-pointer">
+          <i data-lucide="zap" class="w-6 h-6 fill-current"></i>
+          <span>ANALISAR VÍDEO COMPLETO</span>
+        </button>
+        <p class="text-[11px] text-slate-500 mt-2.5 text-center">
+          A IA analisará os frames visuais, estrutura narrativa e retenção para gerar um pacote original pronto para produção.
+        </p>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: PROGRESSO EM TEMPO REAL (9 ETAPAS) -->
+    <section id="progress-section" class="hidden">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 border border-cyan-500/30 shadow-2xl max-w-3xl mx-auto space-y-6">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center">
+              <i data-lucide="loader-2" class="w-5 h-5 text-cyan-400 animate-spin"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-white">Analisando Vídeo Completo...</h3>
+              <p id="progress-subtitle" class="text-xs text-cyan-300">Iniciando inspeção multimodal com Gemini AI</p>
+            </div>
+          </div>
+          <span id="progress-percent" class="text-xl font-extrabold font-mono text-violet-400">0%</span>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div class="w-full h-3 bg-studio-bg rounded-full overflow-hidden border border-white/10">
+          <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-violet-600 via-blue-500 to-cyan-400 transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+
+        <!-- Lista de 9 Etapas -->
+        <div id="steps-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: RESULTADOS ORGANIZADOS EM 12 ABAS -->
+    <section id="results-section" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-400"></i>
+            Pacote Viral Pronto para Produção
+          </h2>
+          <p class="text-xs text-slate-400">Navegue pelas 12 abas abaixo e copie ou exporte cada parte</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="result-niche-pill" class="px-3 py-1.5 rounded-full bg-violet-500/20 border border-violet-500/40 text-xs font-bold text-violet-200">Nicho: Geral</span>
+          <button onclick="startFullAnalysis(true)" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs font-bold text-cyan-200 flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Gerar Nova Versão
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegação em 12 Abas -->
+      <div id="tabs-nav" class="flex gap-2 overflow-x-auto no-scrollbar pb-2">
+        <button onclick="switchResultTab(0)" class="tab-btn active px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">1. Resumo Viral</button>
+        <button onclick="switchResultTab(1)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">2. Transcrição Original</button>
+        <button onclick="switchResultTab(2)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">3. Novo Roteiro</button>
+        <button onclick="switchResultTab(3)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">4. Ganchos (0-3s)</button>
+        <button onclick="switchResultTab(4)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">5. Títulos Virais</button>
+        <button onclick="switchResultTab(5)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">6. Descrição &amp; Tags</button>
+        <button onclick="switchResultTab(6)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">7. Capa / Thumbnail</button>
+        <button onclick="switchResultTab(7)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">8. Materiais &amp; SFX</button>
+        <button onclick="switchResultTab(8)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">9. Guia CapCut</button>
+        <button onclick="switchResultTab(9)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">10. Prompts 9:16</button>
+        <button onclick="switchResultTab(10)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">11. Continuação</button>
+        <button onclick="switchResultTab(11)" class="tab-btn px-4 py-2.5 rounded-xl border border-white/10 bg-studio-card text-xs font-semibold text-slate-300 whitespace-nowrap transition">12. Exportação</button>
+      </div>
+
+      <!-- Conteúdo da Aba Selecionada -->
+      <div id="tab-content-area"></div>
+    </section>
+  </main>
+
+  <!-- Canvas oculto para extração real de frames -->
+  <canvas id="frame-extractor-canvas" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // 0. MOTOR DE EFEITOS SONOROS PROCEDURAIS (TONE.JS SFX EM TODO O APP)
+    // =========================================================================
+    let sfxSynth = null;
+    let sfxPoly = null;
+
+    function initSfxEngine() {
+      if (typeof Tone === "undefined") return;
+      try {
+        if (Tone.context.state !== "running") {
+          Tone.start();
+        }
+        if (!sfxSynth) {
+          sfxSynth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.008, decay: 0.12, sustain: 0.02, release: 0.18 },
+            volume: -14
+          }).toDestination();
+        }
+        if (!sfxPoly) {
+          sfxPoly = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "triangle" },
+            envelope: { attack: 0.01, decay: 0.22, sustain: 0.05, release: 0.35 },
+            volume: -14
+          }).toDestination();
+        }
+      } catch (e) {}
+    }
+
+    function playSfx(type = "click") {
+      initSfxEngine();
+      if (!sfxSynth || !sfxPoly) return;
+      try {
+        const now = Tone.now();
+        if (type === "click") {
+          sfxSynth.triggerAttackRelease("C6", "32n", now);
+        } else if (type === "step") {
+          sfxSynth.triggerAttackRelease("E5", "32n", now);
+          sfxSynth.triggerAttackRelease("B5", "32n", now + 0.06);
+        } else if (type === "success") {
+          sfxPoly.triggerAttackRelease(["C5", "E5", "G5", "B5"], "16n", now);
+        } else if (type === "error") {
+          sfxSynth.triggerAttackRelease("A3", "16n", now);
+          sfxSynth.triggerAttackRelease("F3", "16n", now + 0.09);
+        } else if (type === "whoosh") {
+          sfxPoly.triggerAttackRelease(["D4", "A4", "E5"], "16n", now);
+        } else if (type === "copy") {
+          sfxSynth.triggerAttackRelease("G5", "32n", now);
+          sfxSynth.triggerAttackRelease("C6", "32n", now + 0.05);
+        }
+      } catch (e) {}
+    }
+
+    // Dispara som suave automaticamente em qualquer clique de botão, aba ou select
+    document.addEventListener("click", (e) => {
+      const interactive = e.target.closest("button, select, input[type='checkbox']");
+      if (interactive) {
+        playSfx("click");
+      }
+    }, true);
+
+    // =========================================================================
+    // 1. CONFIGURAÇÃO DA API GEMINI & CHAVE SEGURA (BYOK)
+    // =========================================================================
+    const GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const GEMINI_FALLBACK_MODELS = [
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite",
+      "gemini-2.0-flash",
+      "gemini-2.0-flash-lite"
+    ];
+    const API_KEY_STORAGE = "viralremix_gemini_api_key_v1";
+    const ADMIN_EMAIL = "btditsz@gmail.com";
+    const WELCOME_SCRIPT_TEXT = "Sejam bem-vindos ao Viral Remix. Aqui você terá muitas coisas para fazer. Siga estes passos antes de acessar o site. Espero que goste.";
+    let cachedTtsAudioUrl = null;
+
+    function getUserApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+    }
+
+    function updateApiKeyStatusUI() {
+      const key = getUserApiKey();
+      const btn = document.getElementById("header-apikey-btn");
+      const dot = document.getElementById("apikey-status-dot");
+      const label = document.getElementById("apikey-status-label");
+      if (!btn || !dot || !label) return;
+
+      if (key && key.length >= 6) {
+        btn.className = "flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs sm:text-sm font-semibold text-emerald-200 transition";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        label.textContent = "Chave Conectada";
+      } else {
+        btn.className = "flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs sm:text-sm font-semibold text-amber-200 transition";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+        label.textContent = "Chave Pendente";
+      }
+    }
+
+    function toggleApiKeyModal(show, alertMsg = "") {
+      const modal = document.getElementById("apikey-modal");
+      const alertBox = document.getElementById("apikey-modal-alert");
+      const alertText = document.getElementById("apikey-modal-alert-text");
+      const input = document.getElementById("user-apikey-input");
+      if (!modal) return;
+
+      if (show) {
+        if (input) input.value = getUserApiKey();
+        if (alertMsg && alertBox && alertText) {
+          alertText.textContent = alertMsg;
+          alertBox.classList.remove("hidden");
+        } else if (alertBox) {
+          alertBox.classList.add("hidden");
+        }
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        lucide.createIcons();
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById("user-apikey-input");
+      const icon = document.getElementById("apikey-eye-icon");
+      if (!input) return;
+      if (input.type === "password") {
+        input.type = "text";
+        if (icon) icon.setAttribute("data-lucide", "eye-off");
+      } else {
+        input.type = "password";
+        if (icon) icon.setAttribute("data-lucide", "eye");
+      }
+      lucide.createIcons();
+    }
+
+    function saveUserApiKey() {
+      const input = document.getElementById("user-apikey-input");
+      const val = (input?.value || "").trim();
+      if (!val || val.length < 6) {
+        playSfx("error");
+        showToast("Cole uma chave de API válida (não pode ficar vazia).", "error");
+        return;
+      }
+      localStorage.setItem(API_KEY_STORAGE, val);
+      updateApiKeyStatusUI();
+      toggleApiKeyModal(false);
+      playSfx("success");
+      showToast("Chave API salva com segurança no navegador!");
+    }
+
+    function removeSavedApiKey() {
+      localStorage.removeItem(API_KEY_STORAGE);
+      const input = document.getElementById("user-apikey-input");
+      if (input) input.value = "";
+      updateApiKeyStatusUI();
+      showToast("Chave API removida deste navegador.");
+    }
+
+    function setVisualizerActive(active) {
+      const vis = document.getElementById("voice-visualizer");
+      if (!vis) return;
+      if (active) {
+        vis.classList.remove("wave-paused");
+      } else {
+        vis.classList.add("wave-paused");
+      }
+    }
+
+    function pcmToWavBlob(pcm16Array, sampleRate) {
+      const numChannels = 1;
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = pcm16Array.length * bytesPerSample;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16Array.length; i++, offset += 2) {
+        view.setInt16(offset, pcm16Array[i], true);
+      }
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    async function playWelcomeVoice() {
+      const customAudio = document.getElementById("custom-welcome-audio-player");
+      if (!customAudio) return;
+
+      // Toca SOMENTE o seu arquivo de áudio original (sem voz robótica / sem TTS)
+      const candidates = [
+        "./mensagem (3)_2.mp3",
+        "./mensagem (3).mp3",
+        "./mensagem.mp3",
+        "./audio.mp3"
+      ];
+
+      for (const src of candidates) {
+        try {
+          customAudio.pause();
+          customAudio.src = src;
+          customAudio.currentTime = 0;
+          customAudio.volume = 1.0;
+          setVisualizerActive(true);
+          customAudio.onended = () => setVisualizerActive(false);
+          await customAudio.play();
+          return;
+        } catch (e) {
+          setVisualizerActive(false);
+        }
+      }
+
+      // Se o arquivo MP3 não estiver na mesma pasta do site, não toca nenhuma voz falsa/robótica
+      setVisualizerActive(false);
+      showToast("Coloque o arquivo 'mensagem (3)_2.mp3' na mesma pasta do index.html para tocar sua voz.", "error");
+    }
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL DA APLICAÇÃO & UTILITÁRIOS
+    // =========================================================================
+    const appState = {
+      inputMode: "file",
+      videoFile: null,
+      videoUrl: "",
+      metadata: {
+        fileName: "video_viral.mp4",
+        durationSec: 0,
+        durationFormatted: "00:00",
+        width: 1080,
+        height: 1920,
+        orientation: "Vertical 9:16",
+        format: "MP4",
+        sizeMB: "0.0"
+      },
+      extractedFrames: [],
+      analysisResult: null,
+      activeTab: 0,
+      capcutChecklistState: {}
+    };
+
+    const PROGRESS_STEPS = [
+      { id: 0, label: "Extraindo frames do vídeo", icon: "film" },
+      { id: 1, label: "Analisando as cenas", icon: "eye" },
+      { id: 2, label: "Transcrevendo a narração", icon: "mic" },
+      { id: 3, label: "Lendo textos na tela", icon: "type" },
+      { id: 4, label: "Identificando o gancho inicial", icon: "zap" },
+      { id: 5, label: "Analisando a estrutura viral", icon: "trending-up" },
+      { id: 6, label: "Criando o novo roteiro", icon: "file-text" },
+      { id: 7, label: "Criando títulos, descrição e hashtags", icon: "hash" },
+      { id: 8, label: "Preparando instruções de edição", icon: "scissors" }
+    ];
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const isError = type === "error";
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all transform translate-y-2 opacity-0 ${
+        isError
+          ? "bg-red-950/90 border-red-500/50 text-red-100"
+          : "bg-studio-elevated/95 border-cyan-500/40 text-white"
+      }`;
+      toast.innerHTML = `
+        <i data-lucide="${isError ? "alert-circle" : "check-circle-2"}" class="w-4 h-4 ${isError ? "text-red-400" : "text-cyan-400"} shrink-0"></i>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function copyText(text, label = "Conteúdo") {
+      if (!text) return;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        playSfx("copy");
+        showToast(`${label} copiado para a área de transferência!`);
+      } catch (err) {
+        playSfx("error");
+        showToast("Não foi possível copiar automaticamente.", "error");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function formatSeconds(sec) {
+      if (!sec || isNaN(sec)) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    // =========================================================================
+    // 3. CONTROLES DE UI & UPLOAD / LINK / EXTRAÇÃO REAL DE FRAMES
+    // =========================================================================
+    function switchInputMode(mode) {
+      appState.inputMode = mode;
+      const fileBtn = document.getElementById("mode-file-btn");
+      const linkBtn = document.getElementById("mode-link-btn");
+      const fileDiv = document.getElementById("input-mode-file");
+      const linkDiv = document.getElementById("input-mode-link");
+      hideUploadError();
+
+      if (mode === "file") {
+        fileBtn.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-violet-600/25 border border-violet-500 text-white transition";
+        linkBtn.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-studio-bg/60 border border-white/10 text-slate-400 hover:text-white transition";
+        fileDiv.classList.remove("hidden");
+        linkDiv.classList.add("hidden");
+      } else {
+        linkBtn.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-violet-600/25 border border-violet-500 text-white transition";
+        fileBtn.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-studio-bg/60 border border-white/10 text-slate-400 hover:text-white transition";
+        linkDiv.classList.remove("hidden");
+        fileDiv.classList.add("hidden");
+      }
+    }
+
+    function showUploadError(msg) {
+      const box = document.getElementById("upload-error-box");
+      const text = document.getElementById("upload-error-text");
+      text.innerHTML = msg;
+      box.classList.remove("hidden");
+    }
+
+    function hideUploadError() {
+      document.getElementById("upload-error-box").classList.add("hidden");
+    }
+
+    function toggleCustomCtaInput() {
+      const select = document.getElementById("cfg-cta-type");
+      const customInput = document.getElementById("cfg-cta-custom");
+      if (select.value === "custom") {
+        customInput.classList.remove("hidden");
+        customInput.focus();
+      } else {
+        customInput.classList.add("hidden");
+      }
+    }
+
+    function toggleNicheInput() {
+      const autoCheck = document.getElementById("cfg-auto-niche");
+      const nicheInput = document.getElementById("cfg-niche-input");
+      nicheInput.disabled = autoCheck.checked;
+      if (autoCheck.checked) {
+        nicheInput.value = "";
+        nicheInput.placeholder = "Detectado automaticamente pela IA...";
+      } else {
+        nicheInput.placeholder = "Ex: Curiosidades históricas, Finanças, Terror, Fitness...";
+        nicheInput.focus();
+      }
+    }
+
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById("drop-zone");
+      const fileInput = document.getElementById("video-file-input");
+
+      dropZone.addEventListener("click", () => fileInput.click());
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-cyan-400", "bg-violet-950/25");
+      });
+
+      dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("border-cyan-400", "bg-violet-950/25");
+      });
+
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-cyan-400", "bg-violet-950/25");
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          processSelectedVideoFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          processSelectedVideoFile(e.target.files[0]);
+        }
+      });
+    }
+
+    async function processSelectedVideoFile(file) {
+      hideUploadError();
+
+      if (!file.type.startsWith("video/") && !/\.(mp4|mov|webm|mkv|avi)$/i.test(file.name)) {
+        showUploadError("<strong>Formato inválido:</strong> Por favor, envie um arquivo de vídeo válido (MP4, MOV ou WEBM).");
+        return;
+      }
+
+      const maxSizeBytes = 100 * 1024 * 1024;
+      if (file.size > maxSizeBytes) {
+        showUploadError(`<strong>Arquivo muito grande (${(file.size / (1024 * 1024)).toFixed(1)} MB):</strong> O limite máximo suportado é 100 MB. Comprima o vídeo ou envie um trecho menor.`);
+        return;
+      }
+
+      appState.videoFile = file;
+      const objectUrl = URL.createObjectURL(file);
+      const player = document.getElementById("video-player");
+      player.src = objectUrl;
+
+      player.onerror = () => {
+        showUploadError("<strong>Erro ao ler o vídeo:</strong> O arquivo parece estar corrompido ou usa um codec não suportado pelo navegador.");
+        document.getElementById("video-preview-container").classList.add("hidden");
+      };
+
+      player.onloadedmetadata = async () => {
+        const duration = player.duration || 0;
+        const width = player.videoWidth || 1080;
+        const height = player.videoHeight || 1920;
+        const orientation = height > width ? "Vertical 9:16" : width > height ? "Horizontal 16:9" : "Quadrado 1:1";
+        const ext = (file.name.split(".").pop() || "MP4").toUpperCase();
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+
+        appState.metadata = {
+          fileName: file.name,
+          durationSec: duration,
+          durationFormatted: formatSeconds(duration),
+          width,
+          height,
+          orientation,
+          format: ext,
+          sizeMB
+        };
+
+        document.getElementById("file-name-badge").textContent = file.name;
+        document.getElementById("meta-duration").textContent = formatSeconds(duration);
+        document.getElementById("meta-resolution").textContent = `${width}x${height}`;
+        document.getElementById("meta-format").textContent = ext;
+        document.getElementById("meta-size").textContent = `${sizeMB} MB`;
+
+        document.getElementById("video-preview-container").classList.remove("hidden");
+        await extractVideoFrames(file, duration);
+      };
+    }
+
+    async function extractVideoFrames(file, duration) {
+      const grid = document.getElementById("extracted-frames-grid");
+      const badge = document.getElementById("frames-status-badge");
+      grid.innerHTML = "";
+      badge.textContent = "Extraindo frames...";
+      appState.extractedFrames = [];
+
+      const hiddenVideo = document.createElement("video");
+      hiddenVideo.muted = true;
+      hiddenVideo.playsInline = true;
+      hiddenVideo.src = URL.createObjectURL(file);
+
+      await new Promise((resolve) => {
+        hiddenVideo.onloadeddata = resolve;
+        hiddenVideo.onerror = resolve;
+      });
+
+      const canvas = document.getElementById("frame-extractor-canvas");
+      const ctx = canvas.getContext("2d");
+      const sampleCount = Math.min(8, Math.max(4, Math.floor(duration || 6)));
+      const safeDuration = Math.max(duration, 1);
+
+      for (let i = 0; i < sampleCount; i++) {
+        const targetTime = Math.min(safeDuration - 0.1, (safeDuration / sampleCount) * i + 0.15);
+        hiddenVideo.currentTime = Math.max(0, targetTime);
+
+        await new Promise((resolve) => {
+          const onSeeked = () => {
+            hiddenVideo.removeEventListener("seeked", onSeeked);
+            resolve();
+          };
+          hiddenVideo.addEventListener("seeked", onSeeked);
+          setTimeout(resolve, 600);
+        });
+
+        const targetW = 320;
+        const ratio = (hiddenVideo.videoHeight || 1920) / (hiddenVideo.videoWidth || 1080);
+        canvas.width = targetW;
+        canvas.height = Math.round(targetW * ratio);
+        ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.68);
+        const base64 = dataUrl.split(",")[1];
+        const timeLabel = formatSeconds(targetTime);
+
+        appState.extractedFrames.push({ time: timeLabel, dataUrl, base64 });
+
+        const thumb = document.createElement("div");
+        thumb.className = "relative rounded-lg overflow-hidden border border-white/15 bg-black aspect-[9/16]";
+        thumb.innerHTML = `
+          <img src="${dataUrl}" alt="Frame ${timeLabel}" class="w-full h-full object-cover" />
+          <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-cyan-300">${timeLabel}</span>
+        `;
+        grid.appendChild(thumb);
+      }
+
+      URL.revokeObjectURL(hiddenVideo.src);
+      badge.textContent = `${appState.extractedFrames.length} frames prontos`;
+      playSfx("success");
+      setMuseAgentState("ready", "Vídeo pronto! Configure e analise");
+      logUserActivity("Enviou vídeo para análise", `${appState.metadata.fileName} (${appState.metadata.durationFormatted} • ${appState.metadata.orientation})`);
+      showToast(`${appState.extractedFrames.length} frames reais extraídos do vídeo!`);
+    }
+
+    function handleLinkSubmit() {
+      const urlInput = document.getElementById("video-url-input");
+      const feedback = document.getElementById("link-feedback-box");
+      const url = urlInput.value.trim();
+
+      if (!url) {
+        feedback.className = "rounded-xl p-4 border border-red-500/40 bg-red-500/15 text-red-200 text-sm space-y-1";
+        feedback.innerHTML = `<strong>Link vazio:</strong> Cole uma URL válida do TikTok, YouTube Shorts ou Instagram Reels.`;
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      const isValidSocial = /(tiktok\.com|youtube\.com\/shorts|youtu\.be|instagram\.com\/reel)/i.test(url);
+      if (!isValidSocial) {
+        feedback.className = "rounded-xl p-4 border border-amber-500/40 bg-amber-500/15 text-amber-200 text-sm space-y-1";
+        feedback.innerHTML = `<strong>Plataforma não reconhecida:</strong> Certifique-se de que o link pertence ao TikTok, YouTube Shorts ou Instagram Reels.`;
+        feedback.classList.remove("hidden");
+        return;
+      }
+
+      appState.videoUrl = url;
+      setMuseAgentState("ready", "Link salvo! Envie o MP4 para visão real");
+      logUserActivity("Validou link de vídeo", url);
+      feedback.className = "rounded-xl p-4 border border-amber-500/40 bg-amber-500/10 text-amber-100 text-xs sm:text-sm space-y-2";
+      feedback.innerHTML = `
+        <div class="flex items-center gap-2 font-bold text-amber-300">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <span>Link Registrado como Referência (Proteção CORS do Navegador)</span>
+        </div>
+        <p class="text-slate-300">
+          Por segurança dos navegadores (CORS), o TikTok, Shorts e Reels bloqueiam o download direto de arquivos MP4 por sites externos.
+          <strong>Para a IA inspecionar os frames reais e o áudio do vídeo</strong>, baixe o vídeo e envie na aba <em>"Enviar Arquivo de Vídeo"</em> — ou clique em <strong>ANALISAR VÍDEO COMPLETO</strong> mesmo assim para gerar uma estrutura modelada pelo contexto/link informado.
+        </p>
+      `;
+      feedback.classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = reader.result;
+          resolve(res.split(",")[1]);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 4. COLETA DE CONFIGURAÇÕES & CHAMADA MULTIMODAL À API GEMINI
+    // =========================================================================
+    function collectUserConfig() {
+      const ctaSelect = document.getElementById("cfg-cta-type").value;
+      const ctaFinal = ctaSelect === "custom"
+        ? (document.getElementById("cfg-cta-custom").value.trim() || "Siga o perfil")
+        : ctaSelect;
+
+      const autoNiche = document.getElementById("cfg-auto-niche").checked;
+      const manualNiche = document.getElementById("cfg-niche-input").value.trim();
+
+      return {
+        language: document.getElementById("cfg-language").value,
+        platform: document.getElementById("cfg-platform").value,
+        goal: document.getElementById("cfg-goal").value,
+        style: document.getElementById("cfg-style").value,
+        similarity: document.getElementById("cfg-similarity").value,
+        duration: document.getElementById("cfg-duration").value,
+        ctaType: ctaFinal,
+        ctaPosition: document.getElementById("cfg-cta-position").value,
+        tone: document.getElementById("cfg-tone").value,
+        speed: document.getElementById("cfg-speed").value,
+        audience: document.getElementById("cfg-audience").value,
+        versionsCount: parseInt(document.getElementById("cfg-versions").value, 10) || 3,
+        niche: autoNiche ? "Detectar automaticamente" : (manualNiche || "Detectar automaticamente"),
+        includeSeries: document.getElementById("cfg-include-series").checked,
+        includeCapcut: document.getElementById("cfg-include-capcut").checked
+      };
+    }
+
+    async function startFullAnalysis(isVariation = false) {
+      const apiKey = getUserApiKey();
+      if (!apiKey || apiKey.length < 6) {
+        toggleApiKeyModal(true, "Para analisar vídeos com a IA, cole sua chave do Google AI Studio abaixo.");
+        return;
+      }
+
+      if (!appState.videoFile && !appState.videoUrl) {
+        showUploadError("<strong>Nenhum vídeo enviado:</strong> Selecione um arquivo de vídeo (MP4/MOV/WEBM) ou cole um link antes de clicar em Analisar.");
+        document.getElementById("upload-section").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+
+      hideUploadError();
+      const config = collectUserConfig();
+      const analyzeBtn = document.getElementById("analyze-btn");
+      const progressSection = document.getElementById("progress-section");
+      const resultsSection = document.getElementById("results-section");
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.classList.add("opacity-60", "cursor-not-allowed");
+      progressSection.classList.remove("hidden");
+      if (!isVariation) resultsSection.classList.add("hidden");
+      progressSection.scrollIntoView({ behavior: "smooth" });
+
+      // Atualiza Agente 3D para o modo "Trabalhando" e registra atividade em tempo real
+      playSfx("whoosh");
+      setMuseAgentState("working", "⚙️ Trabalhando...");
+      logUserActivity(
+        isVariation ? "Gerando nova variação de roteiro" : "Iniciou análise completa de vídeo",
+        `Plataforma: ${config.platform} • Estilo: ${config.style} • Idioma: ${config.language}`
+      );
+
+      let currentStep = 0;
+      renderProgressSteps(0);
+      const stepInterval = setInterval(() => {
+        if (currentStep < PROGRESS_STEPS.length - 1) {
+          currentStep++;
+          renderProgressSteps(currentStep);
+        }
+      }, 1700);
+
+      try {
+        const parts = [];
+
+        // Envia vídeo completo inline se <= 18MB para transcrição exata do áudio
+        if (appState.videoFile && appState.videoFile.size <= 18 * 1024 * 1024) {
+          const videoBase64 = await fileToBase64(appState.videoFile);
+          parts.push({
+            inlineData: {
+              mimeType: appState.videoFile.type || "video/mp4",
+              data: videoBase64
+            }
+          });
+        }
+
+        // Envia também os frames reais extraídos com marcação de tempo
+        appState.extractedFrames.forEach((frame) => {
+          parts.push({
+            inlineData: {
+              mimeType: "image/jpeg",
+              data: frame.base64
+            }
+          });
+        });
+
+        const frameTimelineInfo = appState.extractedFrames.length > 0
+          ? `Frames visuais extraídos nos tempos: ${appState.extractedFrames.map(f => f.time).join(", ")}.`
+          : `Link informado pelo usuário: ${appState.videoUrl}`;
+
+        const promptText = `
+Você é o motor especialista do **ViralRemix IA**, uma plataforma profissional de engenharia reversa de vídeos virais para TikTok, YouTube Shorts e Instagram Reels.
+${isVariation ? "ATENÇÃO: O usuário solicitou uma NOVA VERSÃO CRIATIVA com ângulos, ganchos e abordagem diferentes da versão anterior." : ""}
+
+DADOS TÉCNICOS DO VÍDEO ENVIADO:
+- Arquivo/Origem: ${appState.videoFile ? appState.metadata.fileName : appState.videoUrl}
+- Duração real: ${appState.metadata.durationFormatted} (${Math.round(appState.metadata.durationSec)}s)
+- Resolução e Orientação: ${appState.metadata.width}x${appState.metadata.height} (${appState.metadata.orientation})
+- ${frameTimelineInfo}
+
+CONFIGURAÇÕES ESCOLHIDAS PELO USUÁRIO:
+- Idioma de saída obrigatório: ${config.language}
+- Plataforma principal: ${config.platform}
+- Objetivo: ${config.goal}
+- Estilo do roteiro: ${config.style}
+- Nível de semelhança com o original: ${config.similarity}
+- Duração desejada: ${config.duration}
+- Tipo de CTA: ${config.ctaType}
+- Posição do CTA: ${config.ctaPosition}
+- Tom da narração: ${config.tone}
+- Velocidade da narração: ${config.speed}
+- Público-alvo: ${config.audience}
+- Nicho: ${config.niche}
+- Quantidade de versões de roteiro solicitadas: ${config.versionsCount}
+- Incluir guia CapCut: ${config.includeCapcut ? "Sim, detalhado" : "Resumo básico"}
+- Incluir ideias de continuação/série: ${config.includeSeries ? "Sim, completo" : "Resumo básico"}
+
+REGRAS CRÍTICAS:
+1. Analise minuciosamente os frames e o áudio fornecidos: o que é falado, textos na tela, expressões faciais, ritmo de cortes, retenção, loop final, pontos fortes e melhorias.
+2. NÃO copie o texto original palavra por palavra. Crie uma recriação 100% original mantendo a estrutura psicológica e o ritmo viral.
+3. Escreva TODO o conteúdo no idioma escolhido (${config.language}).
+4. Responda EXCLUSIVAMENTE com um objeto JSON válido (sem markdown \`\`\`json) seguindo exatamente esta estrutura:
+
+{
+  "summary": {
+    "about": "Resumo claro sobre o que é o vídeo original",
+    "niche": "Nicho detectado ou confirmado",
+    "targetAudience": "Perfil do público provável",
+    "whyItWentViral": "Análise detalhada dos gatilhos de retenção e viralização",
+    "viralStructure": "Ex: Gancho de Quebra de Padrão (0-3s) -> Escalada de Tensão -> Virada -> Loop",
+    "hookAnalysis": "O que acontece nos primeiros 3 segundos e por que prende",
+    "visualElementsDetected": "Pessoas, objetos, cenários, expressões faciais e textos na tela observados",
+    "strengths": ["Ponto forte 1", "Ponto forte 2", "Ponto forte 3"],
+    "improvements": ["Melhoria 1 na nova versão", "Melhoria 2", "Melhoria 3"],
+    "hasLoop": "Explicação se o final conecta com o início"
+  },
+  "originalTranscript": [
+    {
+      "time": "00:00 - 00:03",
+      "spoken": "Fala exata ou reconstituída deste trecho",
+      "onScreenText": "Texto/legenda que aparece na tela",
+      "visualAction": "Descrição da cena, expressão e movimento de câmera"
+    }
+  ],
+  "mainScript": {
+    "title": "Título interno do roteiro",
+    "wordCount": 120,
+    "estimatedDuration": "45 segundos",
+    "fullNarrationClean": "Texto corrido pronto para ler no teleprompter ou gerar voz IA, com [PAUSA] e *ÊNFASE*.",
+    "scenes": [
+      {
+        "sceneNumber": 1,
+        "time": "00:00 - 00:03",
+        "section": "GANCHO",
+        "narration": "Texto falado com indicações de [PAUSA], *ÊNFASE* e emoção",
+        "voiceEmotion": "Curioso e urgente",
+        "visualDirection": "O que mostrar na tela neste momento",
+        "onScreenText": "Texto curto para legenda destaque"
+      }
+    ]
+  },
+  "alternativeVersions": [
+    {
+      "label": "Versão 1 — Mais Parecida na Estrutura",
+      "duration": "45s",
+      "wordCount": 115,
+      "scriptText": "Roteiro completo pronto para narrar..."
+    },
+    {
+      "label": "Versão 2 — Máxima Viralização & Polêmica",
+      "duration": "40s",
+      "wordCount": 105,
+      "scriptText": "Roteiro completo pronto para narrar..."
+    },
+    {
+      "label": "Versão 3 — Curta & Direta (Alta Retenção)",
+      "duration": "25s",
+      "wordCount": 70,
+      "scriptText": "Roteiro completo pronto para narrar..."
+    }
+  ],
+  "hooks": [
+    "Gancho 1 para os primeiros 3 segundos...",
+    "Gancho 2...",
+    "Gancho 3...",
+    "Gancho 4...",
+    "Gancho 5...",
+    "Gancho 6...",
+    "Gancho 7...",
+    "Gancho 8...",
+    "Gancho 9...",
+    "Gancho 10..."
+  ],
+  "titles": {
+    "tiktok": ["Título TikTok 1", "Título TikTok 2", "Título TikTok 3", "Título TikTok 4", "Título TikTok 5"],
+    "shorts": ["Título Shorts 1", "Título Shorts 2", "Título Shorts 3", "Título Shorts 4", "Título Shorts 5"],
+    "reels": ["Título Reels 1", "Título Reels 2", "Título Reels 3", "Título Reels 4", "Título Reels 5"]
+  },
+  "seoAndCaption": {
+    "description": "Descrição pronta para copiar e colar com chamada para engajamento",
+    "hashtagsTikTok": "#tag1 #tag2 #tag3 #tag4 #tag5",
+    "hashtagsShorts": "#shorts #tag1 #tag2 #tag3 #tag4",
+    "hashtagsReels": "#reels #tag1 #tag2 #tag3 #tag4",
+    "keywords": ["palavra-chave 1", "palavra-chave 2", "palavra-chave 3", "palavra-chave 4", "palavra-chave 5"],
+    "pinnedComment": "Pergunta estratégica para fixar nos comentários e gerar debate"
+  },
+  "thumbnail": {
+    "bigText": "TEXTO CURTO DE 2 A 4 PALAVRAS",
+    "visualDescription": "Descrição detalhada da imagem principal, expressão facial, cores de alto contraste, setas/círculos e onde posicionar o texto",
+    "imageAiPrompt": "Prompt detalhado em inglês para gerar a capa em Midjourney/Flux/Ideogram, vertical 9:16, ultra realistic, dramatic lighting..."
+  },
+  "materialsAndSfx": {
+    "originalLink": "${appState.videoUrl || "Arquivo enviado localmente (" + appState.metadata.fileName + ")"}",
+    "bRollSuggestions": [
+      { "scene": "Cena 1", "searchTerm": "Termo exato para buscar no Pexels/Pixabay/YouTube", "description": "Tipo de clipe de apoio ideal" }
+    ],
+    "sfxSuggestions": [
+      { "moment": "00:00 (Gancho)", "soundName": "Whoosh + Bass Drop", "searchTerm": "cinematic whoosh bass impact sfx" }
+    ],
+    "musicSuggestion": "Estilo de trilha sonora (ex: Dark Suspense Ambient Beat) e termo de busca"
+  },
+  "capcutGuide": {
+    "stepByStep": [
+      "Passo 1: Crie um novo projeto 9:16 (1080x1920) a 60fps e importe a narração...",
+      "Passo 2: Corte todos os silêncios da narração deixando respiros de no máximo 0.1s..."
+    ],
+    "cutsAndZooms": "Instruções exatas de onde aplicar Zoom In lento (100% para 115%), cortes secos a cada 2-3 segundos e transições",
+    "captionsStyle": {
+      "font": "Montserrat ExtraBold ou The Bold Font",
+      "size": "Tamanho 14 a 16 no CapCut",
+      "colors": "Branco puro com palavras-chave em Amarelo (#FFE600) ou Ciano (#00F0FF)",
+      "strokeAndShadow": "Traço preto espessura 35 + Sombra suave",
+      "animation": "Animação 'Salto' (Pop-in) ou 'Mola' nos primeiros 0.2s"
+    },
+    "audioMix": {
+      "narrationVolume": "100% a 115% (com redução de ruído ativada)",
+      "musicVolume": "8% a 12% para não cobrir a voz",
+      "sfxVolume": "35% a 50% nos momentos de transição e impacto",
+      "speed": "${config.speed}"
+    },
+    "overlaysAndCta": "Onde e como inserir figurinhas animadas de Like, Inscreva-se e seta apontando para o perfil",
+    "preExportChecklist": [
+      "Formato 9:16 verificado",
+      "Legendas longe da área dos botões do TikTok/Reels (margem inferior e direita)",
+      "Áudio sem estourar (pico máximo -3dB)",
+      "Exportar em 1080p • 60fps • Taxa de bits Alta"
+    ]
+  },
+  "scenePrompts": [
+    {
+      "scene": "Cena 1 (00:00 - 00:03)",
+      "aspectRatio": "9:16",
+      "prompt": "Detailed prompt in English maintaining consistent character appearance, lighting and cinematic 9:16 vertical composition..."
+    }
+  ],
+  "continuationIdeas": {
+    "part2": {
+      "title": "Título provisório da Parte 2",
+      "hook": "Gancho inicial conectando com o vídeo anterior..."
+    },
+    "part3": {
+      "title": "Título provisório da Parte 3",
+      "hook": "Gancho inicial da Parte 3..."
+    },
+    "series7Videos": [
+      { "episode": 1, "title": "Episódio 1...", "hook": "Gancho..." },
+      { "episode": 2, "title": "Episódio 2...", "hook": "Gancho..." },
+      { "episode": 3, "title": "Episódio 3...", "hook": "Gancho..." },
+      { "episode": 4, "title": "Episódio 4...", "hook": "Gancho..." },
+      { "episode": 5, "title": "Episódio 5...", "hook": "Gancho..." },
+      { "episode": 6, "title": "Episódio 6...", "hook": "Gancho..." },
+      { "episode": 7, "title": "Episódio 7...", "hook": "Gancho..." }
+    ]
+  }
+}`;
+
+        parts.push({ text: promptText });
+
+        let data = null;
+        let lastErrorMsg = "Erro na resposta da API Gemini";
+
+        for (let m = 0; m < GEMINI_FALLBACK_MODELS.length; m++) {
+          const modelName = GEMINI_FALLBACK_MODELS[m];
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          try {
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: {
+                  temperature: isVariation ? 0.9 : 0.7,
+                  responseMimeType: "application/json"
+                }
+              })
+            });
+
+            const jsonResp = await response.json();
+            if (response.ok && !jsonResp.error) {
+              data = jsonResp;
+              break;
+            }
+
+            lastErrorMsg = jsonResp.error?.message || lastErrorMsg;
+            // Se for alta demanda (503/429) ou modelo indisponível, tenta o próximo automaticamente
+            const isRetryable =
+              response.status === 503 ||
+              response.status === 429 ||
+              response.status === 404 ||
+              /high demand|overloaded|no longer available|not found|quota/i.test(lastErrorMsg);
+
+            if (!isRetryable) {
+              throw new Error(lastErrorMsg);
+            }
+          } catch (fetchErr) {
+            lastErrorMsg = fetchErr.message || lastErrorMsg;
+            if (m === GEMINI_FALLBACK_MODELS.length - 1) {
+              throw new Error(lastErrorMsg);
+            }
+          }
+        }
+
+        if (!data) {
+          throw new Error(lastErrorMsg);
+        }
+
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const cleanedJsonStr = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+        const resultJson = JSON.parse(cleanedJsonStr);
+
+        clearInterval(stepInterval);
+        renderProgressSteps(PROGRESS_STEPS.length - 1, true);
+
+        appState.analysisResult = resultJson;
+        appState.capcutChecklistState = {};
+        saveProjectToHistory(resultJson, config);
+
+        setTimeout(() => {
+          progressSection.classList.add("hidden");
+          resultsSection.classList.remove("hidden");
+          document.getElementById("result-niche-pill").textContent = `Nicho: ${resultJson.summary?.niche || "Identificado"}`;
+          switchResultTab(0);
+          resultsSection.scrollIntoView({ behavior: "smooth" });
+          playSfx("success");
+          setMuseAgentState("done", "Roteiro pronto! Confira abaixo");
+          showToast(isVariation ? "Nova variação de roteiro gerada com sucesso!" : "Análise completa finalizada!");
+        }, 500);
+
+      } catch (error) {
+        clearInterval(stepInterval);
+        progressSection.classList.add("hidden");
+        playSfx("error");
+        setMuseAgentState("ready", "Ops! Tente analisar novamente");
+        showToast(`Erro na análise: ${error.message || "Falha de comunicação com a IA"}`, "error");
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.classList.remove("opacity-60", "cursor-not-allowed");
+      }
+    }
+
+    function renderProgressSteps(activeIndex, allDone = false) {
+      const container = document.getElementById("steps-list");
+      const fill = document.getElementById("progress-bar-fill");
+      const pct = document.getElementById("progress-percent");
+      const subtitle = document.getElementById("progress-subtitle");
+
+      const percentValue = allDone ? 100 : Math.min(95, Math.round(((activeIndex + 1) / PROGRESS_STEPS.length) * 100));
+      fill.style.width = `${percentValue}%`;
+      pct.textContent = `${percentValue}%`;
+      subtitle.textContent = allDone ? "Análise concluída com sucesso!" : `${PROGRESS_STEPS[activeIndex].label}...`;
+
+      container.innerHTML = PROGRESS_STEPS.map((step, idx) => {
+        const isDone = allDone || idx < activeIndex;
+        const isCurrent = !allDone && idx === activeIndex;
+        return `
+          <div class="flex items-center gap-2.5 p-2.5 rounded-xl border ${
+            isDone
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+              : isCurrent
+              ? "bg-cyan-500/15 border-cyan-400/50 text-white"
+              : "bg-studio-bg/60 border-white/5 text-slate-500"
+          }">
+            <i data-lucide="${isDone ? "check-circle-2" : isCurrent ? "loader-2" : step.icon}" class="w-4 h-4 shrink-0 ${
+              isDone ? "text-emerald-400" : isCurrent ? "text-cyan-400 animate-spin" : "text-slate-600"
+            }"></i>
+            <span class="truncate font-medium">${step.label}</span>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DAS 12 ABAS DE RESULTADO
+    // =========================================================================
+    function switchResultTab(index) {
+      appState.activeTab = index;
+      const buttons = document.querySelectorAll("#tabs-nav .tab-btn");
+      buttons.forEach((btn, idx) => {
+        if (idx === index) btn.classList.add("active");
+        else btn.classList.remove("active");
+      });
+
+      const r = appState.analysisResult;
+      if (!r) return;
+      const area = document.getElementById("tab-content-area");
+
+      if (index === 0) {
+        const s = r.summary || {};
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-5 h-5 text-cyan-400"></i> 1. Resumo da Análise Viral
+              </h3>
+              <button onclick="copySummarySection()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Resumo
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-studio-bg/80 border border-white/10 space-y-1">
+                <span class="text-xs font-bold uppercase text-violet-400">Sobre o que é o vídeo</span>
+                <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(s.about)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/80 border border-white/10 space-y-1">
+                <span class="text-xs font-bold uppercase text-cyan-400">Por que ele pode ter viralizado</span>
+                <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(s.whyItWentViral)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/80 border border-white/10 space-y-1">
+                <span class="text-xs font-bold uppercase text-blue-400">Estrutura Viral Utilizada</span>
+                <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(s.viralStructure)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/80 border border-white/10 space-y-1">
+                <span class="text-xs font-bold uppercase text-emerald-400">Gancho (0-3s) &amp; Loop Final</span>
+                <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(s.hookAnalysis)} — <span class="text-cyan-300">${escapeHtml(s.hasLoop)}</span></p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-studio-bg/80 border border-white/10 space-y-1">
+              <span class="text-xs font-bold uppercase text-amber-400">Elementos Visuais, Expressões &amp; Textos Detectados</span>
+              <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(s.visualElementsDetected)}</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-2">
+                <span class="text-xs font-bold uppercase text-emerald-400 block">Pontos Fortes do Original</span>
+                <ul class="space-y-1.5 text-sm text-slate-200 list-disc list-inside">
+                  ${(s.strengths || []).map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+                </ul>
+              </div>
+              <div class="p-4 rounded-xl bg-violet-950/25 border border-violet-500/30 space-y-2">
+                <span class="text-xs font-bold uppercase text-violet-300 block">Melhorias Aplicadas na Nova Versão</span>
+                <ul class="space-y-1.5 text-sm text-slate-200 list-disc list-inside">
+                  ${(s.improvements || []).map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+                </ul>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 italic">* Nota: As análises e sugestões estruturais visam aumentar a retenção e o potencial de alcance, sem garantia absoluta de viralização.</p>
+          </div>
+        `;
+      } else if (index === 1) {
+        const list = r.originalTranscript || [];
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div>
+                <h3 class="text-lg font-bold text-white">2. Transcrição &amp; Decupagem Original (Apenas Referência)</h3>
+                <p class="text-xs text-slate-400">Não copie este texto literalmente; utilize o Novo Roteiro da Aba 3</p>
+              </div>
+              <button onclick="copyOriginalTranscript()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Transcrição
+              </button>
+            </div>
+            <div class="space-y-3">
+              ${list.map(row => `
+                <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                  <div class="md:col-span-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 font-mono text-xs font-bold">${escapeHtml(row.time)}</span>
+                  </div>
+                  <div class="md:col-span-5 space-y-1">
+                    <span class="text-[10px] uppercase font-bold text-cyan-400">Narração Falada</span>
+                    <p class="text-sm text-white">"${escapeHtml(row.spoken)}"</p>
+                  </div>
+                  <div class="md:col-span-5 space-y-1">
+                    <span class="text-[10px] uppercase font-bold text-amber-400">Cena &amp; Texto na Tela</span>
+                    <p class="text-xs text-slate-300">${escapeHtml(row.visualAction)}</p>
+                    ${row.onScreenText ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-white/5 text-[11px] text-amber-200">Tela: ${escapeHtml(row.onScreenText)}</span>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (index === 2) {
+        const ms = r.mainScript || {};
+        const alts = r.alternativeVersions || [];
+        area.innerHTML = `
+          <div class="space-y-6">
+            <div class="glass-card rounded-2xl p-6 space-y-5 border border-cyan-500/30">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <div>
+                  <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-cyan-400"></i> 3. Novo Roteiro Original Pronto para Narrar
+                  </h3>
+                  <div class="flex flex-wrap gap-3 mt-1 text-xs text-slate-300">
+                    <span class="px-2.5 py-0.5 rounded-md bg-violet-500/20 text-violet-200 font-mono">Palavras: ${ms.wordCount || "--"}</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 font-mono">Duração estimada: ${escapeHtml(ms.estimatedDuration || "--")}</span>
+                  </div>
+                </div>
+                <button onclick="copyText(appState.analysisResult?.mainScript?.fullNarrationClean || '', 'Roteiro Limpo')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-xs font-bold text-white flex items-center gap-1.5 shadow-lg">
+                  <i data-lucide="copy" class="w-4 h-4"></i> Copiar Roteiro Completo
+                </button>
+              </div>
+
+              <!-- Texto corrido para teleprompter -->
+              <div class="p-4 rounded-xl bg-studio-bg border border-violet-500/25 space-y-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-cyan-300 block">Texto Corrido para Gravação / Voz IA</span>
+                <p class="text-sm sm:text-base text-white leading-relaxed whitespace-pre-line">${escapeHtml(ms.fullNarrationClean)}</p>
+              </div>
+
+              <!-- Roteiro Cena a Cena -->
+              <div class="space-y-3">
+                <h4 class="text-sm font-bold text-slate-200">Decupagem Cena a Cena com Entonação</h4>
+                ${(ms.scenes || []).map(sc => `
+                  <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-mono text-xs font-bold">Cena ${sc.sceneNumber} • ${escapeHtml(sc.time)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-violet-500/25 text-violet-200 text-xs font-bold uppercase">${escapeHtml(sc.section)}</span>
+                      </div>
+                      <span class="text-xs text-amber-300 flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i> ${escapeHtml(sc.voiceEmotion)}</span>
+                    </div>
+                    <p class="text-sm sm:text-base font-medium text-white">"${escapeHtml(sc.narration)}"</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs text-slate-400">
+                      <div><strong class="text-slate-300">Visual:</strong> ${escapeHtml(sc.visualDirection)}</div>
+                      <div><strong class="text-cyan-300">Legenda destaque:</strong> ${escapeHtml(sc.onScreenText)}</div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <!-- Versões Alternativas -->
+            <div class="glass-card rounded-2xl p-6 space-y-4">
+              <h4 class="text-base font-bold text-white">Versões Alternativas do Roteiro</h4>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                ${alts.map((alt, i) => `
+                  <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 flex flex-col justify-between space-y-3">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-violet-300">${escapeHtml(alt.label)}</span>
+                        <span class="text-[11px] font-mono text-slate-400">${escapeHtml(alt.duration)} • ${alt.wordCount || ""} pal.</span>
+                      </div>
+                      <p class="text-xs sm:text-sm text-slate-200 whitespace-pre-line leading-relaxed">${escapeHtml(alt.scriptText)}</p>
+                    </div>
+                    <button onclick="copyText(appState.analysisResult.alternativeVersions[${i}].scriptText, 'Versão ${i + 1}')" class="w-full py-2 rounded-lg bg-white/5 hover:bg-violet-500/20 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center justify-center gap-1.5">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar esta versão
+                    </button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (index === 3) {
+        const hooks = r.hooks || [];
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <h3 class="text-lg font-bold text-white">4. Ganchos Virais para os Primeiros 3 Segundos</h3>
+                <p class="text-xs text-slate-400">Teste diferentes aberturas para maximizar a retenção nos 3s iniciais</p>
+              </div>
+              <button onclick="copyText((appState.analysisResult?.hooks || []).join('\\n'), 'Todos os Ganchos')" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Todos
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${hooks.map((h, i) => `
+                <div class="p-3.5 rounded-xl bg-studio-bg/90 border border-white/10 flex items-center justify-between gap-3">
+                  <div class="flex items-start gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-violet-600/30 text-violet-300 font-mono text-xs font-bold">#${i + 1}</span>
+                    <p class="text-sm text-white">${escapeHtml(h)}</p>
+                  </div>
+                  <button onclick="copyText(appState.analysisResult.hooks[${i}], 'Gancho #${i + 1}')" class="p-2 rounded-lg hover:bg-white/10 text-cyan-400 shrink-0" title="Copiar">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (index === 4) {
+        const t = r.titles || {};
+        const renderTitleCol = (titleLabel, arr, keyName, badgeColor) => `
+          <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold ${badgeColor}">${titleLabel}</span>
+              <button onclick="copyText((appState.analysisResult?.titles?.${keyName} || []).join('\\n'), 'Títulos ${titleLabel}')" class="text-xs text-cyan-400 hover:underline">Copiar lista</button>
+            </div>
+            <div class="space-y-2">
+              ${(arr || []).map((item, i) => `
+                <div class="p-2.5 rounded-lg bg-white/5 flex items-center justify-between gap-2 text-xs sm:text-sm text-slate-200">
+                  <span>${escapeHtml(item)}</span>
+                  <button onclick="copyText(appState.analysisResult.titles.${keyName}[${i}], 'Título')" class="p-1.5 rounded hover:bg-white/10 text-cyan-400 shrink-0">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-5">
+            <h3 class="text-lg font-bold text-white border-b border-white/10 pb-4">5. Títulos Virais Otimizados por Plataforma</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              ${renderTitleCol("TikTok", t.tiktok, "tiktok", "text-cyan-300")}
+              ${renderTitleCol("YouTube Shorts", t.shorts, "shorts", "text-red-400")}
+              ${renderTitleCol("Instagram Reels", t.reels, "reels", "text-violet-300")}
+            </div>
+          </div>
+        `;
+      } else if (index === 5) {
+        const seo = r.seoAndCaption || {};
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-5">
+            <h3 class="text-lg font-bold text-white border-b border-white/10 pb-4">6. Descrição, Hashtags, Palavras-Chave &amp; Comentário Fixado</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-cyan-400">Descrição Pronta</span>
+                  <button onclick="copyText(appState.analysisResult?.seoAndCaption?.description || '', 'Descrição')" class="text-xs text-cyan-300 hover:underline flex items-center gap-1"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar</button>
+                </div>
+                <p class="text-sm text-white whitespace-pre-line">${escapeHtml(seo.description)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-amber-400">Comentário Fixado (Engajamento)</span>
+                  <button onclick="copyText(appState.analysisResult?.seoAndCaption?.pinnedComment || '', 'Comentário Fixado')" class="text-xs text-cyan-300 hover:underline flex items-center gap-1"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar</button>
+                </div>
+                <p class="text-sm text-white">${escapeHtml(seo.pinnedComment)}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <div class="flex justify-between"><span class="text-xs font-bold text-cyan-300">Hashtags TikTok</span><button onclick="copyText(appState.analysisResult?.seoAndCaption?.hashtagsTikTok || '', 'Hashtags TikTok')" class="text-xs text-slate-400 hover:text-white">Copiar</button></div>
+                <p class="text-xs font-mono text-slate-200">${escapeHtml(seo.hashtagsTikTok)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <div class="flex justify-between"><span class="text-xs font-bold text-red-400">Hashtags Shorts</span><button onclick="copyText(appState.analysisResult?.seoAndCaption?.hashtagsShorts || '', 'Hashtags Shorts')" class="text-xs text-slate-400 hover:text-white">Copiar</button></div>
+                <p class="text-xs font-mono text-slate-200">${escapeHtml(seo.hashtagsShorts)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <div class="flex justify-between"><span class="text-xs font-bold text-violet-300">Hashtags Reels</span><button onclick="copyText(appState.analysisResult?.seoAndCaption?.hashtagsReels || '', 'Hashtags Reels')" class="text-xs text-slate-400 hover:text-white">Copiar</button></div>
+                <p class="text-xs font-mono text-slate-200">${escapeHtml(seo.hashtagsReels)}</p>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+              <span class="text-xs font-bold uppercase text-emerald-400 block">Palavras-Chave do Nicho</span>
+              <div class="flex flex-wrap gap-2">
+                ${(seo.keywords || []).map(kw => `<span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-200">${escapeHtml(kw)}</span>`).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (index === 6) {
+        const th = r.thumbnail || {};
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-5">
+            <h3 class="text-lg font-bold text-white border-b border-white/10 pb-4">7. Direção de Arte para Capa / Thumbnail</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-violet-500/30 space-y-2">
+                <span class="text-xs font-bold uppercase text-violet-300">Texto Grande da Capa</span>
+                <p class="text-2xl font-black tracking-wide text-amber-300 uppercase">${escapeHtml(th.bigText)}</p>
+                <button onclick="copyText(appState.analysisResult?.thumbnail?.bigText || '', 'Texto da Capa')" class="text-xs text-cyan-400 hover:underline">Copiar texto</button>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <span class="text-xs font-bold uppercase text-cyan-400">Composição Visual, Cores &amp; Elementos</span>
+                <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(th.visualDescription)}</p>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl bg-studio-bg/90 border border-cyan-500/30 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-cyan-300">Prompt Pronto para Gerar Capa com IA (Midjourney / Flux / Ideogram)</span>
+                <button onclick="copyText(appState.analysisResult?.thumbnail?.imageAiPrompt || '', 'Prompt da Capa')" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 text-xs font-semibold text-cyan-200 flex items-center gap-1"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Prompt</button>
+              </div>
+              <p class="text-xs sm:text-sm font-mono text-slate-200 bg-black/40 p-3 rounded-lg">${escapeHtml(th.imageAiPrompt)}</p>
+            </div>
+          </div>
+        `;
+      } else if (index === 7) {
+        const mat = r.materialsAndSfx || {};
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-5">
+            <h3 class="text-lg font-bold text-white border-b border-white/10 pb-4">8. Links, Vídeos de Apoio (B-Roll) &amp; Efeitos Sonoros</h3>
+            <div class="p-3.5 rounded-xl bg-studio-bg/90 border border-white/10 text-xs sm:text-sm text-slate-300">
+              <strong class="text-cyan-300">Referência Original:</strong> ${escapeHtml(mat.originalLink)}
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-3">
+                <h4 class="text-sm font-bold text-violet-300">Clipes de Apoio (B-Roll) por Cena</h4>
+                ${(mat.bRollSuggestions || []).map((b, i) => `
+                  <div class="p-3.5 rounded-xl bg-studio-bg/90 border border-white/10 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-white">${escapeHtml(b.scene)}</span>
+                      <button onclick="copyText(appState.analysisResult.materialsAndSfx.bRollSuggestions[${i}].searchTerm, 'Termo de busca')" class="text-xs text-cyan-400 hover:underline">Copiar termo</button>
+                    </div>
+                    <p class="text-xs text-slate-400">${escapeHtml(b.description)}</p>
+                    <div class="text-xs font-mono text-cyan-300 bg-black/40 px-2.5 py-1 rounded">Pesquisar: "${escapeHtml(b.searchTerm)}"</div>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="space-y-3">
+                <h4 class="text-sm font-bold text-cyan-300">Efeitos Sonoros (SFX) &amp; Trilha</h4>
+                <div class="p-3.5 rounded-xl bg-violet-950/20 border border-violet-500/30 text-xs text-slate-200">
+                  <strong class="text-violet-300">Música de Fundo:</strong> ${escapeHtml(mat.musicSuggestion)}
+                </div>
+                ${(mat.sfxSuggestions || []).map((sfx, i) => `
+                  <div class="p-3.5 rounded-xl bg-studio-bg/90 border border-white/10 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-amber-300">${escapeHtml(sfx.moment)} — ${escapeHtml(sfx.soundName)}</span>
+                      <button onclick="copyText(appState.analysisResult.materialsAndSfx.sfxSuggestions[${i}].searchTerm, 'Termo SFX')" class="text-xs text-cyan-400 hover:underline">Copiar termo</button>
+                    </div>
+                    <div class="text-xs font-mono text-slate-300 bg-black/40 px-2.5 py-1 rounded">Pesquisar SFX: "${escapeHtml(sfx.searchTerm)}"</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (index === 8) {
+        const cc = r.capcutGuide || {};
+        const cap = cc.captionsStyle || {};
+        const mix = cc.audioMix || {};
+        const checklist = cc.preExportChecklist || [];
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-6">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="scissors" class="w-5 h-5 text-cyan-400"></i> 9. Guia Completo de Edição no CapCut
+              </h3>
+              <button onclick="copyCapcutGuide()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Guia CapCut
+              </button>
+            </div>
+
+            <div class="space-y-2.5">
+              <h4 class="text-sm font-bold text-violet-300">Passo a Passo na Timeline</h4>
+              ${(cc.stepByStep || []).map((st, idx) => `
+                <div class="p-3 rounded-xl bg-studio-bg/90 border border-white/10 flex items-start gap-3 text-sm text-slate-200">
+                  <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-xs font-bold">${idx + 1}</span>
+                  <span>${escapeHtml(st)}</span>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                <span class="text-xs font-bold uppercase text-cyan-400">Cortes, Zooms &amp; Movimentos</span>
+                <p class="text-sm text-slate-200 leading-relaxed">${escapeHtml(cc.cutsAndZooms)}</p>
+                <p class="text-xs text-amber-300 pt-1"><strong>Ícones &amp; CTA:</strong> ${escapeHtml(cc.overlaysAndCta)}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-1.5 text-xs sm:text-sm">
+                <span class="text-xs font-bold uppercase text-violet-400 block mb-1">Estilo das Legendas Dinâmicas</span>
+                <p class="text-slate-200"><strong>Fonte:</strong> ${escapeHtml(cap.font)} (${escapeHtml(cap.size)})</p>
+                <p class="text-slate-200"><strong>Cores:</strong> ${escapeHtml(cap.colors)}</p>
+                <p class="text-slate-200"><strong>Borda/Sombra:</strong> ${escapeHtml(cap.strokeAndShadow)}</p>
+                <p class="text-slate-200"><strong>Animação:</strong> ${escapeHtml(cap.animation)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-xl bg-studio-bg border border-white/10">
+                <span class="text-[11px] text-slate-400 block">Volume Narração</span>
+                <span class="text-sm font-bold text-emerald-300">${escapeHtml(mix.narrationVolume)}</span>
+              </div>
+              <div class="p-3 rounded-xl bg-studio-bg border border-white/10">
+                <span class="text-[11px] text-slate-400 block">Volume Música</span>
+                <span class="text-sm font-bold text-cyan-300">${escapeHtml(mix.musicVolume)}</span>
+              </div>
+              <div class="p-3 rounded-xl bg-studio-bg border border-white/10">
+                <span class="text-[11px] text-slate-400 block">Volume SFX</span>
+                <span class="text-sm font-bold text-violet-300">${escapeHtml(mix.sfxVolume)}</span>
+              </div>
+              <div class="p-3 rounded-xl bg-studio-bg border border-white/10">
+                <span class="text-[11px] text-slate-400 block">Velocidade</span>
+                <span class="text-sm font-bold text-amber-300">${escapeHtml(mix.speed)}</span>
+              </div>
+            </div>
+
+            <!-- Checklist Interativo Antes de Exportar -->
+            <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-2.5">
+              <span class="text-xs font-bold uppercase text-emerald-300 block">Checklist Final Antes de Exportar</span>
+              <div class="space-y-2">
+                ${checklist.map((item, i) => `
+                  <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+                    <input type="checkbox" ${appState.capcutChecklistState[i] ? "checked" : ""} onchange="appState.capcutChecklistState[${i}] = this.checked" class="w-4 h-4 accent-emerald-500 rounded" />
+                    <span>${escapeHtml(item)}</span>
+                  </label>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (index === 9) {
+        const prompts = r.scenePrompts || [];
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <h3 class="text-lg font-bold text-white">10. Prompts Consistentes por Cena (Formato Vertical 9:16)</h3>
+                <p class="text-xs text-slate-400">Use no Midjourney, Leonardo AI, Kling, Runway ou Sora mantendo o mesmo estilo visual</p>
+              </div>
+              <button onclick="copyText((appState.analysisResult?.scenePrompts || []).map(p => p.scene + ': ' + p.prompt).join('\\n\\n'), 'Todos os Prompts')" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Todos
+              </button>
+            </div>
+            <div class="space-y-3">
+              ${prompts.map((p, i) => `
+                <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-violet-300">${escapeHtml(p.scene)} • <span class="text-cyan-400 font-mono">${escapeHtml(p.aspectRatio || "9:16")}</span></span>
+                    <button onclick="copyText(appState.analysisResult.scenePrompts[${i}].prompt, 'Prompt da Cena ${i + 1}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-xs font-semibold text-cyan-300 flex items-center gap-1">
+                      <i data-lucide="copy" class="w-3 h-3"></i> Copiar Prompt
+                    </button>
+                  </div>
+                  <p class="text-xs sm:text-sm font-mono text-slate-200 bg-black/40 p-3 rounded-lg">${escapeHtml(p.prompt)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (index === 10) {
+        const cont = r.continuationIdeas || {};
+        const p2 = cont.part2 || {};
+        const p3 = cont.part3 || {};
+        const series = cont.series7Videos || [];
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-6">
+            <h3 class="text-lg font-bold text-white border-b border-white/10 pb-4">11. Ideias de Continuação &amp; Série de 7 Vídeos</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-violet-950/25 border border-violet-500/35 space-y-1.5">
+                <span class="text-xs font-bold uppercase text-violet-300">Parte 2 (Continuação Direta)</span>
+                <h4 class="text-base font-bold text-white">${escapeHtml(p2.title)}</h4>
+                <p class="text-xs sm:text-sm text-slate-300"><strong>Gancho:</strong> "${escapeHtml(p2.hook)}"</p>
+              </div>
+              <div class="p-4 rounded-xl bg-cyan-950/25 border border-cyan-500/35 space-y-1.5">
+                <span class="text-xs font-bold uppercase text-cyan-300">Parte 3 (Escalada da Série)</span>
+                <h4 class="text-base font-bold text-white">${escapeHtml(p3.title)}</h4>
+                <p class="text-xs sm:text-sm text-slate-300"><strong>Gancho:</strong> "${escapeHtml(p3.hook)}"</p>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <h4 class="text-sm font-bold text-white">Roteiro de Série (7 Episódios Relacionados)</h4>
+              ${series.map(ep => `
+                <div class="p-3.5 rounded-xl bg-studio-bg/90 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-mono font-bold text-cyan-400 mr-2">EP ${ep.episode}</span>
+                    <span class="text-sm font-bold text-white">${escapeHtml(ep.title)}</span>
+                    <p class="text-xs text-slate-400 mt-0.5">Gancho: "${escapeHtml(ep.hook)}"</p>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (index === 11) {
+        area.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 space-y-6">
+            <div class="border-b border-white/10 pb-4">
+              <h3 class="text-lg font-bold text-white">12. Exportação Completa &amp; Produção</h3>
+              <p class="text-xs text-slate-400">Baixe todo o pacote estruturado ou copie rapidamente para editar no CapCut e postar</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <button onclick="copyText(appState.analysisResult?.mainScript?.fullNarrationClean || '', 'Roteiro Completo')" class="p-4 rounded-2xl bg-studio-bg hover:bg-violet-950/30 border border-violet-500/30 text-left space-y-2 transition">
+                <i data-lucide="file-text" class="w-6 h-6 text-violet-400"></i>
+                <div class="font-bold text-sm text-white">Copiar Roteiro</div>
+                <p class="text-xs text-slate-400">Texto pronto para gravar a narração</p>
+              </button>
+
+              <button onclick="copySeoPack()" class="p-4 rounded-2xl bg-studio-bg hover:bg-cyan-950/30 border border-cyan-500/30 text-left space-y-2 transition">
+                <i data-lucide="hash" class="w-6 h-6 text-cyan-400"></i>
+                <div class="font-bold text-sm text-white">Copiar Títulos &amp; Tags</div>
+                <p class="text-xs text-slate-400">Títulos, descrição, hashtags e comentário fixado</p>
+              </button>
+
+              <button onclick="downloadTxtReport()" class="p-4 rounded-2xl bg-studio-bg hover:bg-blue-950/30 border border-blue-500/30 text-left space-y-2 transition">
+                <i data-lucide="file-down" class="w-6 h-6 text-blue-400"></i>
+                <div class="font-bold text-sm text-white">Baixar Arquivo .TXT</div>
+                <p class="text-xs text-slate-400">Relatório completo em texto simples</p>
+              </button>
+
+              <button onclick="downloadPdfReport()" class="p-4 rounded-2xl bg-gradient-to-br from-violet-600/25 to-cyan-600/25 hover:from-violet-600/35 hover:to-cyan-600/35 border border-cyan-400/40 text-left space-y-2 transition">
+                <i data-lucide="file-check-2" class="w-6 h-6 text-emerald-400"></i>
+                <div class="font-bold text-sm text-white">Baixar Relatório .PDF</div>
+                <p class="text-xs text-slate-300">Documento formatado pronto para produção</p>
+              </button>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm text-emerald-200">
+                <strong>Fluxo Finalizado:</strong> Grave a narração, monte no CapCut seguindo a Aba 9, aplique o título e hashtags da Aba 6 e publique!
+              </div>
+              <button onclick="startFullAnalysis(true)" class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold text-emerald-200">
+                Gerar Outra Versão Agora
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. FUNÇÕES AUXILIARES DE CÓPIA, TXT, PDF E HISTÓRICO LOCAL
+    // =========================================================================
+    function copySummarySection() {
+      const s = appState.analysisResult?.summary;
+      if (!s) return;
+      const txt = `RESUMO VIRAL:\nSobre: ${s.about}\nNicho: ${s.niche}\nPor que viralizou: ${s.whyItWentViral}\nEstrutura: ${s.viralStructure}`;
+      copyText(txt, "Resumo");
+    }
+
+    function copyOriginalTranscript() {
+      const list = appState.analysisResult?.originalTranscript || [];
+      const txt = list.map(r => `[${r.time}] ${r.spoken} (Tela: ${r.onScreenText || "-"})`).join("\n");
+      copyText(txt, "Transcrição Original");
+    }
+
+    function copyCapcutGuide() {
+      const cc = appState.analysisResult?.capcutGuide;
+      if (!cc) return;
+      const txt = `GUIA CAPCUT:\n${(cc.stepByStep || []).join("\n")}\n\nCortes e Zooms: ${cc.cutsAndZooms}\nLegendas: ${cc.captionsStyle?.font} - ${cc.captionsStyle?.colors}`;
+      copyText(txt, "Guia CapCut");
+    }
+
+    function copySeoPack() {
+      const r = appState.analysisResult;
+      if (!r) return;
+      const t = r.titles || {};
+      const seo = r.seoAndCaption || {};
+      const txt = `TÍTULOS TIKTOK:\n${(t.tiktok || []).join("\n")}\n\nTÍTULOS SHORTS:\n${(t.shorts || []).join("\n")}\n\nTÍTULOS REELS:\n${(t.reels || []).join("\n")}\n\nDESCRIÇÃO:\n${seo.description}\n\nHASHTAGS:\n${seo.hashtagsTikTok}\n${seo.hashtagsShorts}\n${seo.hashtagsReels}\n\nCOMENTÁRIO FIXADO:\n${seo.pinnedComment}`;
+      copyText(txt, "Títulos, Descrição e Hashtags");
+    }
+
+    function buildFullReportText() {
+      const r = appState.analysisResult;
+      if (!r) return "";
+      const s = r.summary || {};
+      const ms = r.mainScript || {};
+      const seo = r.seoAndCaption || {};
+      const cc = r.capcutGuide || {};
+
+      return [
+        "====================================================",
+        "VIRALREMIX IA — RELATÓRIO COMPLETO DE PRODUÇÃO",
+        "====================================================",
+        `Arquivo: ${appState.metadata.fileName} | Duração: ${appState.metadata.durationFormatted} | Resolução: ${appState.metadata.width}x${appState.metadata.height}`,
+        "",
+        "1. RESUMO DA ANÁLISE",
+        `Sobre: ${s.about || ""}`,
+        `Nicho: ${s.niche || ""}`,
+        `Por que viralizou: ${s.whyItWentViral || ""}`,
+        `Estrutura Viral: ${s.viralStructure || ""}`,
+        "",
+        "2. NOVO ROTEIRO ORIGINAL (PRONTO PARA NARRAR)",
+        `Palavras: ${ms.wordCount || ""} | Duração Estimada: ${ms.estimatedDuration || ""}`,
+        ms.fullNarrationClean || "",
+        "",
+        "3. GANCHOS VIRAIS (0-3s)",
+        ...(r.hooks || []).map((h, i) => `${i + 1}. ${h}`),
+        "",
+        "4. TÍTULOS VIRAIS",
+        "TikTok:",
+        ...(r.titles?.tiktok || []).map(x => `- ${x}`),
+        "YouTube Shorts:",
+        ...(r.titles?.shorts || []).map(x => `- ${x}`),
+        "Instagram Reels:",
+        ...(r.titles?.reels || []).map(x => `- ${x}`),
+        "",
+        "5. DESCRIÇÃO & HASHTAGS",
+        seo.description || "",
+        `TikTok: ${seo.hashtagsTikTok || ""}`,
+        `Shorts: ${seo.hashtagsShorts || ""}`,
+        `Reels: ${seo.hashtagsReels || ""}`,
+        `Comentário Fixado: ${seo.pinnedComment || ""}`,
+        "",
+        "6. GUIA DE EDIÇÃO CAPCUT",
+        ...(cc.stepByStep || []),
+        `Cortes e Zooms: ${cc.cutsAndZooms || ""}`,
+        "",
+        "7. PROMPTS PARA CENAS (9:16)",
+        ...(r.scenePrompts || []).map(p => `${p.scene}: ${p.prompt}`)
+      ].join("\n");
+    }
+
+    function downloadTxtReport() {
+      const content = buildFullReportText();
+      if (!content) return;
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ViralRemix_${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Arquivo .TXT baixado com sucesso!");
+    }
+
+    function downloadPdfReport() {
+      const content = buildFullReportText();
+      if (!content || !window.jspdf) {
+        showToast("Gerador de PDF indisponível no momento.", "error");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 14;
+      const maxLineWidth = pageWidth - margin * 2;
+      const lines = doc.splitTextToSize(content, maxLineWidth);
+
+      let cursorY = 16;
+      lines.forEach((line) => {
+        if (cursorY > 280) {
+          doc.addPage();
+          cursorY = 16;
+        }
+        doc.text(line, margin, cursorY);
+        cursorY += 5.2;
+      });
+
+      doc.save(`ViralRemix_Relatorio_${Date.now()}.pdf`);
+      showToast("Relatório .PDF gerado e baixado!");
+    }
+
+    // Histórico Local
+    const HISTORY_KEY = "viralremix_ia_history_v1";
+
+    function getHistoryList() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveProjectToHistory(resultJson, config) {
+      const list = getHistoryList();
+      const entry = {
+        id: Date.now().toString(),
+        date: new Date().toLocaleString("pt-BR"),
+        fileName: appState.videoFile ? appState.metadata.fileName : (appState.videoUrl || "Vídeo Viral"),
+        niche: resultJson.summary?.niche || config.niche,
+        platform: config.platform,
+        metadata: { ...appState.metadata },
+        result: resultJson
+      };
+      list.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      const badge = document.getElementById("history-count-badge");
+      if (badge) badge.textContent = getHistoryList().length;
+    }
+
+    function toggleHistoryModal(show) {
+      const modal = document.getElementById("history-modal");
+      if (!modal) return;
+      if (show) {
+        renderHistoryModalList();
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function renderHistoryModalList() {
+      const container = document.getElementById("history-list");
+      const list = getHistoryList();
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">Nenhum projeto analisado ainda.</p>`;
+        return;
+      }
+      container.innerHTML = list.map((item) => `
+        <div class="p-4 rounded-xl bg-studio-bg/90 border border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm text-white">${escapeHtml(item.fileName)}</div>
+            <div class="text-xs text-slate-400">${escapeHtml(item.date)} • Nicho: <span class="text-cyan-300">${escapeHtml(item.niche)}</span> • ${escapeHtml(item.platform)}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openHistoryProject('${item.id}')" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white">Abrir</button>
+            <button onclick="deleteHistoryProject('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-xs text-red-300">Apagar</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openHistoryProject(id) {
+      const item = getHistoryList().find(x => x.id === id);
+      if (!item) return;
+      appState.metadata = item.metadata || appState.metadata;
+      appState.analysisResult = item.result;
+      toggleHistoryModal(false);
+      document.getElementById("results-section").classList.remove("hidden");
+      document.getElementById("result-niche-pill").textContent = `Nicho: ${item.niche}`;
+      switchResultTab(0);
+      showToast("Projeto carregado do histórico!");
+    }
+
+    function deleteHistoryProject(id) {
+      const filtered = getHistoryList().filter(x => x.id !== id);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(filtered));
+      updateHistoryBadge();
+      renderHistoryModalList();
+    }
+
+    function resetProject(notify = true) {
+      appState.videoFile = null;
+      appState.videoUrl = "";
+      appState.extractedFrames = [];
+      appState.analysisResult = null;
+      document.getElementById("video-file-input").value = "";
+      document.getElementById("video-url-input").value = "";
+      document.getElementById("video-preview-container").classList.add("hidden");
+      document.getElementById("results-section").classList.add("hidden");
+      document.getElementById("progress-section").classList.add("hidden");
+      hideUploadError();
+      setMuseAgentState("welcome", "Olá! Pronto para viralizar?");
+      if (notify) showToast("Novo projeto iniciado!");
+    }
+
+    // =========================================================================
+    // 7. AUTENTICAÇÃO, ONBOARDING & PAINEL ADMIN EM TEMPO REAL
+    // =========================================================================
+    const USERS_DB_KEY = "viralremix_users_db_v1";
+    const SESSION_KEY = "viralremix_current_session_v1";
+    const LAST_EMAIL_KEY = "viralremix_last_email_v1";
+    const ADMIN_LOGS_KEY = "viralremix_admin_logs_v1";
+
+    function getUsersDb() {
+      try {
+        return JSON.parse(localStorage.getItem(USERS_DB_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveUsersDb(users) {
+      localStorage.setItem(USERS_DB_KEY, JSON.stringify(users));
+    }
+
+    function getCurrentSession() {
+      try {
+        return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function logUserActivity(action, details = "") {
+      const session = getCurrentSession();
+      const logs = JSON.parse(localStorage.getItem(ADMIN_LOGS_KEY) || "[]");
+      logs.unshift({
+        id: Date.now().toString(),
+        time: new Date().toLocaleTimeString("pt-BR"),
+        userName: session?.name || "Visitante",
+        userEmail: session?.email || "anônimo",
+        action,
+        details
+      });
+      localStorage.setItem(ADMIN_LOGS_KEY, JSON.stringify(logs.slice(0, 60)));
+    }
+
+    // --- VOZ DE BOAS-VINDAS ---
+    function enterAuthFromSplash() {
+      playSfx("whoosh");
+      playWelcomeVoice();
+      document.getElementById("welcome-splash-overlay").classList.add("hidden");
+      const existingSession = getCurrentSession();
+      if (existingSession) {
+        completeLoginEntry(existingSession, true);
+      } else {
+        const authOverlay = document.getElementById("auth-overlay");
+        authOverlay.classList.remove("hidden");
+        authOverlay.classList.add("flex");
+      }
+      lucide.createIcons();
+    }
+
+    function switchAuthTab(tab) {
+      const regBtn = document.getElementById("auth-tab-register");
+      const logBtn = document.getElementById("auth-tab-login");
+      const regForm = document.getElementById("register-form");
+      const logForm = document.getElementById("login-form");
+      const heading = document.getElementById("auth-heading");
+      const subheading = document.getElementById("auth-subheading");
+
+      if (tab === "register") {
+        regBtn.className = "py-2.5 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow transition";
+        logBtn.className = "py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+        regForm.classList.remove("hidden");
+        logForm.classList.add("hidden");
+        heading.textContent = "Crie sua Conta Gratuita";
+        subheading.textContent = "Passo 1: Cadastre-se para liberar seu acesso ao estúdio";
+      } else {
+        logBtn.className = "py-2.5 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-600 text-white shadow transition";
+        regBtn.className = "py-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+        logForm.classList.remove("hidden");
+        regForm.classList.add("hidden");
+        heading.textContent = "Entrar no ViralRemix IA";
+        subheading.textContent = "Passo 2: Acesse com o e-mail e senha cadastrados";
+      }
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const password = document.getElementById("reg-password").value;
+
+      const users = getUsersDb();
+      if (users.some(u => u.email === email)) {
+        playSfx("error");
+        showToast("Este e-mail já está cadastrado. Faça login!", "error");
+        switchAuthTab("login");
+        document.getElementById("login-email").value = email;
+        return;
+      }
+
+      const isAdmin = email === ADMIN_EMAIL.toLowerCase();
+      const newUser = {
+        id: Date.now().toString(),
+        name: isAdmin ? `${name} (@rgnaldodesenv)` : name,
+        email,
+        password,
+        isAdmin,
+        blocked: false,
+        onboardingDone: false,
+        source: "",
+        interests: [],
+        createdAt: new Date().toLocaleString("pt-BR")
+      };
+
+      users.push(newUser);
+      saveUsersDb(users);
+      localStorage.setItem(LAST_EMAIL_KEY, email);
+      playSfx("success");
+      showToast("Cadastro concluído! Agora faça login.");
+      switchAuthTab("login");
+      document.getElementById("login-email").value = email;
+      document.getElementById("login-password").focus();
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+
+      let users = getUsersDb();
+      let user = users.find(u => u.email === email);
+
+      // Se for o e-mail Admin e ainda não tiver sido cadastrado, registra automaticamente com a senha digitada
+      if (!user && email === ADMIN_EMAIL.toLowerCase()) {
+        user = {
+          id: "admin-root",
+          name: "Criador @rgnaldodesenv",
+          email,
+          password,
+          isAdmin: true,
+          blocked: false,
+          onboardingDone: true,
+          source: "Criador",
+          interests: ["Administração", "Roteiros Virais"],
+          createdAt: new Date().toLocaleString("pt-BR")
+        };
+        users.push(user);
+        saveUsersDb(users);
+      }
+
+      if (!user || user.password !== password) {
+        playSfx("error");
+        showToast("E-mail ou senha incorretos.", "error");
+        return;
+      }
+
+      if (user.blocked) {
+        playSfx("error");
+        showToast("Esta conta foi suspensa pelo administrador.", "error");
+        return;
+      }
+
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      localStorage.setItem(LAST_EMAIL_KEY, email);
+      document.getElementById("auth-overlay").classList.add("hidden");
+      playSfx("success");
+      logUserActivity("Fez login no estúdio", user.email);
+
+      if (!user.onboardingDone && !user.isAdmin) {
+        startOnboardingFlow(user);
+      } else {
+        completeLoginEntry(user, false);
+      }
+    }
+
+    function completeLoginEntry(user, silent = false) {
+      const greeting = document.getElementById("header-user-greeting");
+      if (greeting) {
+        greeting.textContent = `Olá, ${user.name} • Engenharia Reversa Viral`;
+      }
+
+      const adminBtn = document.getElementById("header-admin-btn");
+      if (adminBtn) {
+        if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() || user.isAdmin) {
+          adminBtn.classList.remove("hidden");
+          adminBtn.classList.add("flex");
+        } else {
+          adminBtn.classList.add("hidden");
+          adminBtn.classList.remove("flex");
+        }
+      }
+
+      if (!silent) {
+        showToast(`Bem-vindo(a), ${user.name}!`);
+      }
+      lucide.createIcons();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById("header-admin-btn").classList.add("hidden");
+      const authOverlay = document.getElementById("auth-overlay");
+      authOverlay.classList.remove("hidden");
+      authOverlay.classList.add("flex");
+      switchAuthTab("login");
+      const savedEmail = localStorage.getItem(LAST_EMAIL_KEY) || "";
+      if (savedEmail) {
+        document.getElementById("login-email").value = savedEmail;
+      }
+      showToast("Você saiu da sua conta.");
+    }
+
+    // --- ONBOARDING EM 4 PASSOS ---
+    const onboardingState = {
+      step: 1,
+      name: "",
+      source: "YouTube",
+      interests: ["Criar Shorts/Reels", "Editar no CapCut"]
+    };
+
+    function startOnboardingFlow(user) {
+      onboardingState.step = 1;
+      onboardingState.name = user.name || "";
+      const overlay = document.getElementById("onboarding-overlay");
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      renderOnboardingStep();
+      // Dispara a voz automaticamente na tela de perguntas
+      setTimeout(() => {
+        playWelcomeVoice();
+      }, 250);
+    }
+
+    function renderOnboardingStep() {
+      const s = onboardingState.step;
+      document.getElementById("onb-step-badge").textContent = `Passo ${s} de 4`;
+      document.getElementById("onb-progress-bar").style.width = `${s * 25}%`;
+      document.getElementById("onb-prev-btn").style.visibility = s === 1 ? "hidden" : "visible";
+      document.getElementById("onb-next-btn").textContent = s === 4 ? "Acessar Estúdio 🚀" : "Continuar →";
+
+      const container = document.getElementById("onb-step-content");
+      if (s === 1) {
+        container.innerHTML = `
+          <div class="space-y-4">
+            <h3 class="text-xl font-extrabold text-white">Qual é o seu nome?</h3>
+            <p class="text-xs text-slate-400">Como você gostaria de ser chamado dentro do ViralRemix IA?</p>
+            <input type="text" id="onb-name-input" value="${escapeHtml(onboardingState.name)}" placeholder="Digite seu nome..." class="w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+        `;
+      } else if (s === 2) {
+        const sources = ["Google", "YouTube", "TikTok", "Instagram", "Criador @rgnaldodesenv", "Indicação de Amigo"];
+        container.innerHTML = `
+          <div class="space-y-4">
+            <h3 class="text-xl font-extrabold text-white">Onde você conheceu a gente?</h3>
+            <p class="text-xs text-slate-400">Selecione uma opção abaixo:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${sources.map(src => `
+                <button type="button" onclick="onboardingState.source='${src}'; renderOnboardingStep();" class="p-3 rounded-xl border text-xs font-bold text-left transition ${
+                  onboardingState.source === src
+                    ? "bg-violet-600/30 border-cyan-400 text-white"
+                    : "bg-studio-bg border-white/10 text-slate-300 hover:border-white/30"
+                }">${src}</button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (s === 3) {
+        const opts = ["Criar Shorts/Reels", "Editar no CapCut", "Canais Dark", "Cortes Virais", "Vender Produtos", "Storytelling"];
+        container.innerHTML = `
+          <div class="space-y-4">
+            <h3 class="text-xl font-extrabold text-white">O que você mais gosta de fazer?</h3>
+            <p class="text-xs text-slate-400">Escolha seus focos principais de criação:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${opts.map(opt => {
+                const active = onboardingState.interests.includes(opt);
+                return `
+                  <button type="button" onclick="toggleOnbInterest('${opt}')" class="p-3 rounded-xl border text-xs font-bold text-left transition ${
+                    active ? "bg-cyan-600/25 border-cyan-400 text-white" : "bg-studio-bg border-white/10 text-slate-300"
+                  }">${active ? "✓ " : ""}${opt}</button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="space-y-3 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+              <i data-lucide="rocket" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Tudo Pronto, ${escapeHtml(onboardingState.name || "Criador")}!</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              1. Envie um vídeo viral ou cole o link.<br/>
+              2. Configure sua chave gratuita do Google AI Studio no topo.<br/>
+              3. Clique em <strong>ANALISAR VÍDEO COMPLETO</strong> para receber o roteiro e guia CapCut!
+            </p>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function toggleOnbInterest(opt) {
+      const idx = onboardingState.interests.indexOf(opt);
+      if (idx >= 0) onboardingState.interests.splice(idx, 1);
+      else onboardingState.interests.push(opt);
+      renderOnboardingStep();
+    }
+
+    function prevOnboardingStep() {
+      if (onboardingState.step > 1) {
+        onboardingState.step--;
+        playSfx("step");
+        renderOnboardingStep();
+      }
+    }
+
+    function nextOnboardingStep() {
+      if (onboardingState.step === 1) {
+        const val = document.getElementById("onb-name-input")?.value.trim();
+        if (val) onboardingState.name = val;
+      }
+      if (onboardingState.step < 4) {
+        onboardingState.step++;
+        playSfx("step");
+        renderOnboardingStep();
+      } else {
+        playSfx("success");
+        finishOnboarding(false);
+      }
+    }
+
+    function skipAllOnboarding() {
+      playSfx("whoosh");
+      finishOnboarding(true);
+    }
+
+    function finishOnboarding(skipped) {
+      const session = getCurrentSession();
+      if (session) {
+        session.name = onboardingState.name || session.name;
+        session.source = skipped ? "Pulado" : onboardingState.source;
+        session.interests = onboardingState.interests;
+        session.onboardingDone = true;
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+
+        const users = getUsersDb().map(u => (u.email === session.email ? session : u));
+        saveUsersDb(users);
+        logUserActivity(skipped ? "Pulou dicas iniciais" : "Concluiu onboarding", `Origem: ${session.source}`);
+        completeLoginEntry(session, false);
+      }
+      document.getElementById("onboarding-overlay").classList.add("hidden");
+      document.getElementById("onboarding-overlay").classList.remove("flex");
+    }
+
+    // --- PAINEL ADMIN ---
+    function toggleAdminModal(show) {
+      const modal = document.getElementById("admin-modal");
+      if (!modal) return;
+      if (show) {
+        renderAdminDashboard();
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function renderAdminDashboard() {
+      const users = getUsersDb();
+      const logs = JSON.parse(localStorage.getItem(ADMIN_LOGS_KEY) || "[]");
+      const history = getHistoryList();
+
+      document.getElementById("adm-stat-users").textContent = users.length;
+      document.getElementById("adm-stat-online").textContent = Math.max(1, users.filter(u => !u.blocked).length);
+      document.getElementById("adm-stat-analyses").textContent = history.length;
+
+      const usersContainer = document.getElementById("adm-users-list");
+      usersContainer.innerHTML = users.map(u => `
+        <div class="p-3 rounded-xl bg-studio-bg border border-white/10 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${escapeHtml(u.name)} ${u.isAdmin ? '<span class="text-amber-400">(ADMIN)</span>' : ""}</div>
+            <div class="text-[11px] text-slate-400 truncate">${escapeHtml(u.email)} • Origem: ${escapeHtml(u.source || "Direto")}</div>
+          </div>
+          ${!u.isAdmin ? `
+            <button onclick="toggleBlockUser('${u.email}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+              u.blocked ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"
+            }">${u.blocked ? "Desbloquear" : "Bloquear"}</button>
+          ` : ""}
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400">Nenhum usuário cadastrado.</p>`;
+
+      const feedContainer = document.getElementById("adm-activity-feed");
+      feedContainer.innerHTML = logs.map(l => `
+        <div class="p-3 rounded-xl bg-studio-bg border border-white/10 text-xs space-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-cyan-300">${escapeHtml(l.userName)}</span>
+            <span class="font-mono text-[10px] text-slate-500">${escapeHtml(l.time)}</span>
+          </div>
+          <div class="text-white font-medium">${escapeHtml(l.action)}</div>
+          ${l.details ? `<div class="text-[11px] text-slate-400 truncate">${escapeHtml(l.details)}</div>` : ""}
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400">Nenhuma atividade registrada ainda.</p>`;
+    }
+
+    function toggleBlockUser(email) {
+      const users = getUsersDb().map(u => {
+        if (u.email === email) u.blocked = !u.blocked;
+        return u;
+      });
+      saveUsersDb(users);
+      renderAdminDashboard();
+      showToast("Status do usuário atualizado.");
+    }
+
+    function clearAdminLogs() {
+      localStorage.removeItem(ADMIN_LOGS_KEY);
+      renderAdminDashboard();
+      showToast("Logs de atividade limpos.");
+    }
+
+    function exportAdminReport() {
+      const users = getUsersDb();
+      const logs = JSON.parse(localStorage.getItem(ADMIN_LOGS_KEY) || "[]");
+      const report = `RELATÓRIO ADMIN VIRALREMIX IA\nUsuários: ${users.length}\n\n` +
+        users.map(u => `- ${u.name} (${u.email}) | Origem: ${u.source}`).join("\n") +
+        `\n\nATIVIDADES RECENTES:\n` +
+        logs.map(l => `[${l.time}] ${l.userName}: ${l.action} (${l.details})`).join("\n");
+      const blob = new Blob([report], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ViralRemix_Admin_${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 8. AGENTE 3D INTERATIVO NO TOPO (ESTILO META MUSE EM THREE.JS)
+    // =========================================================================
+    let museState = "welcome"; // welcome | ready | working | done
+    let museVisorMat = null;
+    let museHeadGroup = null;
+    let museLeftArm = null;
+    let museRightArm = null;
+    let museHoloRing = null;
+
+    function setMuseAgentState(state, statusText) {
+      museState = state;
+      const textEl = document.getElementById("muse-status-text");
+      const dotEl = document.getElementById("muse-status-dot");
+      if (textEl && statusText) textEl.textContent = statusText;
+
+      if (dotEl) {
+        if (state === "working") {
+          dotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping";
+        } else if (state === "done") {
+          dotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+        } else {
+          dotEl.className = "w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse";
+        }
+      }
+
+      if (museVisorMat) {
+        if (state === "working") museVisorMat.color.setHex(0xf59e0b);
+        else if (state === "done") museVisorMat.color.setHex(0x10b981);
+        else if (state === "ready") museVisorMat.color.setHex(0x8b5cf6);
+        else museVisorMat.color.setHex(0x06b6d4);
+      }
+    }
+
+    function initMuse3DAgent() {
+      const canvas = document.getElementById("muse-3d-canvas");
+      if (!canvas || typeof THREE === "undefined") return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(0, 0.25, 4.2);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(160, 160);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      // Iluminação estilizada
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+      keyLight.position.set(3, 4, 5);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xa855f7, 1.2);
+      rimLight.position.set(-3, 2, -3);
+      scene.add(rimLight);
+
+      const botGroup = new THREE.Group();
+      scene.add(botGroup);
+
+      // Tronco
+      const bodyGeo = new THREE.SphereGeometry(0.62, 24, 24);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e223d, roughness: 0.3, metalness: 0.6 });
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.position.y = -0.75;
+      bodyMesh.scale.set(1, 1.15, 0.85);
+      botGroup.add(bodyMesh);
+
+      // Cabeça + Viseira
+      museHeadGroup = new THREE.Group();
+      museHeadGroup.position.y = 0.32;
+      botGroup.add(museHeadGroup);
+
+      const headGeo = new THREE.SphereGeometry(0.76, 32, 32);
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.2 });
+      const headMesh = new THREE.Mesh(headGeo, headMat);
+      headMesh.scale.set(1.08, 0.94, 0.95);
+      museHeadGroup.add(headMesh);
+
+      const visorGeo = new THREE.SphereGeometry(0.62, 24, 24);
+      museVisorMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4,
+        emissive: 0x06b6d4,
+        emissiveIntensity: 0.55,
+        roughness: 0.1
+      });
+      const visorMesh = new THREE.Mesh(visorGeo, museVisorMat);
+      visorMesh.position.set(0, 0.02, 0.36);
+      visorMesh.scale.set(1.05, 0.62, 0.55);
+      museHeadGroup.add(visorMesh);
+
+      // Braços flutuantes
+      const armGeo = new THREE.SphereGeometry(0.22, 16, 16);
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.3, metalness: 0.5 });
+
+      museLeftArm = new THREE.Mesh(armGeo, armMat);
+      museLeftArm.position.set(-0.92, -0.55, 0.15);
+      museLeftArm.scale.set(0.8, 1.4, 0.8);
+      botGroup.add(museLeftArm);
+
+      museRightArm = new THREE.Mesh(armGeo, armMat);
+      museRightArm.position.set(0.92, -0.55, 0.15);
+      museRightArm.scale.set(0.8, 1.4, 0.8);
+      botGroup.add(museRightArm);
+
+      // Anel holográfico de trabalho
+      const ringGeo = new THREE.TorusGeometry(1.15, 0.035, 12, 48);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.0 });
+      museHoloRing = new THREE.Mesh(ringGeo, ringMat);
+      museHoloRing.rotation.x = Math.PI / 2.4;
+      botGroup.add(museHoloRing);
+
+      const clock = new THREE.Clock();
+      function animateMuse() {
+        requestAnimationFrame(animateMuse);
+        const t = clock.getElapsedTime();
+
+        botGroup.position.y = Math.sin(t * 2.4) * 0.08;
+
+        if (museState === "working") {
+          museHeadGroup.rotation.y = Math.sin(t * 5) * 0.28;
+          museHeadGroup.rotation.x = 0.15;
+          museLeftArm.position.y = -0.35 + Math.sin(t * 9) * 0.18;
+          museRightArm.position.y = -0.35 + Math.cos(t * 9) * 0.18;
+          museHoloRing.material.opacity = 0.85;
+          museHoloRing.rotation.z += 0.08;
+        } else if (museState === "ready") {
+          museHeadGroup.rotation.y = Math.sin(t * 1.5) * 0.14;
+          museHeadGroup.rotation.x = 0.18;
+          museLeftArm.position.y = -0.55;
+          museRightArm.position.y = -0.55;
+          museHoloRing.material.opacity = 0.0;
+        } else if (museState === "done") {
+          museHeadGroup.rotation.y = Math.sin(t * 3) * 0.2;
+          museHeadGroup.rotation.x = -0.1;
+          museLeftArm.position.y = -0.2 + Math.abs(Math.sin(t * 5)) * 0.25;
+          museRightArm.position.y = -0.2 + Math.abs(Math.sin(t * 5)) * 0.25;
+          museHoloRing.material.opacity = 0.0;
+        } else {
+          // Boas-vindas acenando
+          museHeadGroup.rotation.y = Math.sin(t * 1.6) * 0.18;
+          museHeadGroup.rotation.x = Math.sin(t * 1.2) * 0.06;
+          museRightArm.position.y = -0.25 + Math.sin(t * 5) * 0.22;
+          museLeftArm.position.y = -0.58;
+          museHoloRing.material.opacity = 0.0;
+        }
+
+        renderer.render(scene, camera);
+      }
+      animateMuse();
+    }
+
+    // =========================================================================
+    // 9. INICIALIZAÇÃO DO APLICATIVO
+    // =========================================================================
+    window.addEventListener("load", () => {
+      lucide.createIcons();
+      updateApiKeyStatusUI();
+      updateHistoryBadge();
+      setupDragAndDrop();
+      initMuse3DAgent();
+
+      // Preenche automaticamente o último e-mail salvo no campo de login
+      const savedEmail = localStorage.getItem(LAST_EMAIL_KEY) || "";
+      if (savedEmail) {
+        const loginEmailInput = document.getElementById("login-email");
+        if (loginEmailInput) loginEmailInput.value = savedEmail;
+      }
+
+      // Se já estiver logado, pula a tela de boas-vindas e login e entra direto no estúdio
+      const existingSession = getCurrentSession();
+      if (existingSession) {
+        const splash = document.getElementById("welcome-splash-overlay");
+        if (splash) splash.classList.add("hidden");
+        const auth = document.getElementById("auth-overlay");
+        if (auth) auth.classList.add("hidden");
+        completeLoginEntry(existingSession, true);
+      }
+    });
+  </script>
+</body>
+</html>
